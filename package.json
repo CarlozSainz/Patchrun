@@ -1,0 +1,24 @@
+{
+  "name": "patchrun",
+  "version": "0.1.0",
+  "description": "Independent CI lab for agent-written code: pin the failure, refuse spec-cheats, replay, sign a verdict.",
+  "type": "module",
+  "bin": {
+    "patchrun": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "patchrun": "tsx src/cli.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

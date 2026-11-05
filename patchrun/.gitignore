@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+out/
+*.tsbuildinfo
+
+# Security/Secrets - CRITICAL: NEVER COMMIT THESE
+*.key
+.env
+.env.*
+.secrets
+.lab_key
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Tool-specific
+.pytest_cache/
+.vitest-result/
+patchrun-verdict.json
+evals/*.json

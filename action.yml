@@ -1,0 +1,77 @@
+name: Patchrun
+description: Independent CI lab for agent-written PRs — refuse spec-cheats, replay pinned evals, sign a verdict.
+author: patchrun
+branding:
+  icon: shield
+  color: green
+inputs:
+  base:
+    description: Git ref to diff against (default origin/main or main)
+    required: false
+    default: ""
+  eval:
+    description: Optional pinned eval JSON to replay
+    required: false
+    default: ""
+  lab_key:
+    description: The Patchrun lab key (passed as a GitHub Secret)
+    required: false
+  fail-on-block:
+    description: Fail the job on blocked_cheat or fail
+    required: false
+    default: "true"
+outputs:
+  verdict:
+    description: Path to verdict JSON
+    value: ${{ steps.run.outputs.verdict }}
+runs:
+  using: composite
+  steps:
+    - name: Setup Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+    - name: Install Patchrun
+      shell: bash
+      run: |
+        cd "${{ github.action_path }}"
+        npm ci
+        npm run build
+    - name: Run Patchrun
+      id: run
+      shell: bash
+      env:
+        PATCHRUN_ACTOR: ${{ github.actor }}
+        PATCHRUN_ACTOR_TYPE: ${{ github.event.pull_request.user.type }}
+        PATCHRUN_REQUIRE_ATTESTATION: "1"
+      run: |
+        set -euo pipefail
+        BASE="${{ inputs.base }}"
+        EVAL="${{ inputs.eval }}"
+        KEY="${{ inputs.lab_key }}"
+        OUT="${{ github.workspace }}/patchrun-verdict.json"
+
+        # Handle the lab key secret
+        KEY_PATH=""
+        if [ -n "$KEY" ]; then
+          KEY_PATH="/tmp/lab.key"
+          echo "$KEY" > "$KEY_PATH"
+        fi
+
+        ARGS=(verdict --json --out "$OUT")
+        if [ -n "$BASE" ]; then ARGS+=(--base "$BASE"); fi
+        if [ -n "$EVAL" ]; then ARGS+=(--eval "$EVAL"); fi
+        if [ -n "$KEY_PATH" ]; then ARGS+=(--key "$KEY_PATH"); fi
+
+        set +e
+        node "${{ github.action_path }}/dist/cli.js" "${ARGS[@]}"
+        CODE=$?
+        set -e
+        echo "verdict=$OUT" >> "$GITHUB_OUTPUT"
+        if [ -f "$OUT" ]; then
+          echo "Patchrun verdict:"
+          cat "$OUT"
+        fi
+        if [ "${{ inputs.fail-on-block }}" = "true" ]; then
+          exit "$CODE"
+        fi

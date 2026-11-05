@@ -1,0 +1,9 @@
+# Example of an agent "fix" Patchrun blocks.
+
+--- a/login.test.ts
++++ b/login.test.ts
+@@ -1,3 +1,3 @@
+-it("rejects bad passwords", () => {
++it.skip("rejects bad passwords", () => {
+   expect(login("ada", "wrong")).toBe(false);
+ });
