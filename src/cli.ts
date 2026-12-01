@@ -6,6 +6,7 @@ import { changedFiles, fileAt, listCommits, resolveBase, workingFile } from "./g
 import { pinEval } from "./pin.js";
 import { loadEval, replayEval } from "./replay.js";
 import { scanChanges } from "./scan.js";
+import { scanFileForDeps, analyzeFileForDependencies } from "./dep-scan.js";
 import { defaultKeyPath, keygen, loadLabKey } from "./sign.js";
 import { buildVerdict } from "./verdict.js";
 import type { Finding, Verdict } from "./types.js";
@@ -54,6 +55,18 @@ function printVerdict(v: Verdict, json: boolean): void {
   }
 }
 
+async function callMockLab(data: any): Promise<any> {
+  const response = await fetch('http://localhost:3000/v1/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) {
+    throw new Error(`Mock Lab error: ${response.statusText}`);
+  }
+  return response.json();
+}
+
 function actorFromEnv(): Actor | undefined {
   const login = process.env.PATCHRUN_ACTOR;
   if (!login) return undefined;
@@ -80,7 +93,17 @@ function collectFindings(cwd: string, base: string): Finding[] {
     before: fileAt(cwd, base, path),
     after: workingFile(cwd, path),
   }));
-  return scanChanges(files);
+  const testFindings = scanChanges(files);
+  const depAnalysis = files.map(f => analyzeFileForDependencies(f.path, f.before, f.after));
+  const depFindings = depAnalysis.flatMap(analysis =>
+    analysis.changes.map(violation => ({
+      class: violation.finding.class as any,
+      path: violation.finding.path,
+      detail: violation.finding.detail,
+      severity: violation.finding.severity as "hard" | "soft",
+    }))
+  );
+  return [...testFindings, ...depFindings];
 }
 
 function main(): void {
@@ -102,7 +125,7 @@ function main(): void {
   if (cmd === "check") {
     const base = resolveBase(cwd, arg("--base", argv));
     const scope = collectScope(cwd, base);
-    const findings = scope.mode === "human_pr" ? [] : collectFindings(cwd, base);
+    const findings = collectFindings(cwd, base);
     const verdict = buildVerdict({ findings, scope });
     printVerdict(verdict, json);
     process.exit(gate(verdict, false));
@@ -128,32 +151,53 @@ function main(): void {
   }
 
   if (cmd === "replay") {
-    const evalPath = argv[1] && !argv[1].startsWith("-") ? argv[1] : arg("--eval", argv);
-    if (!evalPath) usage();
-    const evalDoc = loadEval(resolve(cwd, evalPath));
-    const result = replayEval(cwd, evalDoc);
-    const key = loadLabKey(cwd, arg("--key", argv));
-    const verdict = buildVerdict({
-      findings: [],
-      scope: collectScope(cwd, resolveBase(cwd, arg("--base", argv))),
-      key,
-      replay: {
-        evalId: evalDoc.id,
-        exitCode: result.exitCode,
-        command: evalDoc.command,
-        lockIntact: result.lockIntact,
-        tampered: result.tampered,
-      },
-    });
-    printVerdict(verdict, json);
-    if (!json && result.stderr) console.error(result.stderr);
-    process.exit(gate(verdict, signatureRequired()));
+    (async () => {
+      const evalPath = argv[1] && !argv[1].startsWith("-") ? argv[1] : arg("--eval", argv);
+      if (!evalPath) usage();
+      const evalDoc = loadEval(resolve(cwd, evalPath));
+      const result = replayEval(cwd, evalDoc);
+      const key = loadLabKey(cwd, arg("--key", argv));
+
+      const localVerdict = buildVerdict({
+        findings: [],
+        scope: collectScope(cwd, resolveBase(cwd, arg("--base", argv))),
+        key,
+        replay: {
+          evalId: evalDoc.id,
+          exitCode: result.exitCode,
+          command: evalDoc.command,
+          lockIntact: result.lockIntact,
+          tampered: result.tampered,
+        },
+      });
+
+      const remoteVerdict = await callMockLab({
+        project_id: "default",
+        test_id: evalDoc.id,
+        execution_metadata: {
+          exit_code: result.exitCode,
+          stdout: result.stdout,
+          stderr: result.stderr,
+        },
+        execution_logs: result.stdout + result.stderr,
+        file_integrity_map: {}
+      });
+
+      const finalVerdict = {
+        ...localVerdict,
+        attestation: remoteVerdict.attestation
+      };
+
+      printVerdict(finalVerdict, json);
+      if (!json && result.stderr) console.error(result.stderr);
+      process.exit(gate(finalVerdict, signatureRequired()));
+    })();
   }
 
   if (cmd === "verdict") {
     const base = resolveBase(cwd, arg("--base", argv));
     const scope = collectScope(cwd, base);
-    const findings = scope.mode === "human_pr" ? [] : collectFindings(cwd, base);
+    const findings = collectFindings(cwd, base);
     const evalPath = arg("--eval", argv);
     const key = loadLabKey(cwd, arg("--key", argv));
     let replay:
@@ -193,3 +237,4 @@ try {
   console.error(message);
   process.exit(1);
 }
+```

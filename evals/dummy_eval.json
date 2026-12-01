@@ -1,0 +1,1 @@
+{"id": "dummy-eval", "command": "echo hello && exit 0", "cwd": ".", "lock": []}

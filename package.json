@@ -9,13 +9,22 @@
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
-    "patchrun": "tsx src/cli.ts"
+    "patchrun": "tsx src/cli.ts",
+    "dep-analyzer": "tsx src/dep-cli.ts"
   },
   "engines": {
     "node": ">=20"
   },
   "license": "MIT",
+  "keywords": [
+    "agent-verification",
+    "ci-lab",
+    "dependency-analysis",
+    "ast-parsing",
+    "code-security"
+  ],
   "devDependencies": {
+    "@typescript-eslint/typescript-estree": "^8.24.0",
     "@types/node": "^22.18.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0",

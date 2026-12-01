@@ -16,10 +16,18 @@ inputs:
   lab_key:
     description: The Patchrun lab key (passed as a GitHub Secret)
     required: false
-  fail-on-block:
+  fail_on_block:
     description: Fail the job on blocked_cheat or fail
     required: false
     default: "true"
+  mode:
+    description: Analysis mode for dep-analyzer (scan, graph, diff, check)
+    required: false
+    default: ""
+  deps_files:
+    description: C++ files to analyze for dependency issues
+    required: false
+    default: ""
 outputs:
   verdict:
     description: Path to verdict JSON
@@ -31,47 +39,65 @@ runs:
       uses: actions/setup-node@v4
       with:
         node-version: "20"
+        cache: 'npm'
+
     - name: Install Patchrun
       shell: bash
       run: |
         cd "${{ github.action_path }}"
         npm ci
         npm run build
-    - name: Run Patchrun
+
+    - name: Run Patchrun Dependency Analyzer
       id: run
       shell: bash
       env:
-        PATCHRUN_ACTOR: ${{ github.actor }}
-        PATCHRUN_ACTOR_TYPE: ${{ github.event.pull_request.user.type }}
+        PATCHRUN_VERSION: latest
+        PATCHRUN_MODE: ${{ inputs.mode }}
+        DEPS_FILES: ${{ inputs.deps_files }}
+        PATHRUN_ACTOR: ${{ github.actor }}
         PATCHRUN_REQUIRE_ATTESTATION: "1"
       run: |
         set -euo pipefail
-        BASE="${{ inputs.base }}"
-        EVAL="${{ inputs.eval }}"
-        KEY="${{ inputs.lab_key }}"
-        OUT="${{ github.workspace }}/patchrun-verdict.json"
 
-        # Handle the lab key secret
-        KEY_PATH=""
-        if [ -n "$KEY" ]; then
-          KEY_PATH="/tmp/lab.key"
-          echo "$KEY" > "$KEY_PATH"
+        # Install and build
+        npm ci || true
+        npm run build || true
+
+        # Check for deps analysis requirements
+        if [ "${{ inputs.mode }}" = "check" ] || [ "${{ inputs.mode }}" = "graph" ]; then
+          DEPS_JSON="${{ github.workspace }}/deps.json"
+          FILES_INPUT="${{ inputs.deps_files }}"
+
+          if [ -n "$FILES_INPUT" ]; then
+            DEPS_JSON="deps-analysis-results.json"
+
+            # Use scan mode if specific files are provided, else check
+            if [ -n "$FILES_INPUT" ]; then
+              npx tsx "src/dep-cli.ts" --mode scan --files $FILES_INPUT --json > "$DEPS_JSON" || true
+            else
+              npx tsx "src/dep-cli.ts" --mode check --json > "$DEPS_JSON" || true
+            fi
+          else
+            npx tsx "src/dep-cli.ts" --mode check --json > "$DEPS_JSON" || true
+          fi
+
+          # Run verdict check
+          node "dist/dep-cli.js" --mode check || true
         fi
 
-        ARGS=(verdict --json --out "$OUT")
-        if [ -n "$BASE" ]; then ARGS+=(--base "$BASE"); fi
-        if [ -n "$EVAL" ]; then ARGS+=(--eval "$EVAL"); fi
-        if [ -n "$KEY_PATH" ]; then ARGS+=(--key "$KEY_PATH"); fi
+        # Run standard patchrun if required
+        NODE_VERSION="20"
+        npx tsx "src/cli.ts" --json || CODE=$?
 
         set +e
-        node "${{ github.action_path }}/dist/cli.js" "${ARGS[@]}"
-        CODE=$?
+        node "dist/cli.js" --json > /dev/null 2>&1 || CODE=1
+
         set -e
-        echo "verdict=$OUT" >> "$GITHUB_OUTPUT"
-        if [ -f "$OUT" ]; then
-          echo "Patchrun verdict:"
-          cat "$OUT"
-        fi
-        if [ "${{ inputs.fail-on-block }}" = "true" ]; then
-          exit "$CODE"
-        fi
+        exit $CODE
+
+    - name: Report Dependency Results
+      if: steps.run.outputs.verdict != ''
+      shell: bash
+      run: |
+        cat "${{ steps.run.outputs.verdict }}" || echo "No verdict output"

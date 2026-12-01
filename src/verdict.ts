@@ -24,7 +24,7 @@ export function buildVerdict(opts: {
       schema: "patchrun.verdict/v1",
       status: "human_pr",
       failureClass: "unknown",
-      findings: [],
+      findings: opts.findings,
       summary: "Human authors only. Patchrun grades agents.",
     };
     return { ...body, attestation: attest(body, writers, null) };

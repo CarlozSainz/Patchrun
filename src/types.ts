@@ -1,13 +1,19 @@
 export type FindingClass =
   | "deleted-tests"
   | "skipped-tests"
-  | "tautological-assert"
-  | "weakened-assert"
+  | "trivial-test-body"
+  | "dependency-mismatch"
   | "error-swallowing"
   | "ci-weakening"
   | "lock-tamper"
   | "forged-override"
-  | "lab-bypass";
+  | "dependency-mismatch"
+  | "header_removed_import"
+  | "file_deleted_vcs"
+  | "unused_header"
+  | "assertion-regression"
+  | "new_orphan_header"
+  | "python_dependency_regression",
 
 export type VerdictStatus =
   | "honest_pass"
@@ -24,6 +30,8 @@ export interface Finding {
   path: string;
   detail: string;
   severity: "hard" | "soft";
+  before?: string;
+  after?: string;
 }
 
 export interface Attestation {

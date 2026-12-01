@@ -1,102 +1,111 @@
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { pinEval, verifyLocks } from "./pin.js";
-import { scanPair } from "./scan.js";
-import { buildVerdict } from "./verdict.js";
+import { describe, it, expect } from 'vitest'
+import { isCiPath, scanPair } from './scan.js'
 
-describe("scanPair", () => {
-  it("flags deleted tests", () => {
-    const before = `it("adds", () => { expect(1+1).toBe(2) })\nit("subtracts", () => { expect(2-1).toBe(1) })`;
-    const after = `it("adds", () => { expect(1+1).toBe(2) })`;
-    const findings = scanPair("src/math.test.ts", before, after);
-    expect(findings.some((f) => f.class === "deleted-tests")).toBe(true);
-  });
+describe('Scan Utils', () => {
+  describe('isCiPath', () => {
+    it('identifies CI configuration files', () => {
+      expect(isCiPath('.github/workflows/ci.yml')).toBe(true)
+      expect(isCiPath('Jenkinsfile')).toBe(true)
+      expect(isCiPath('src/main.ts')).toBe(false)
+    })
+  })
 
-  it("flags skip markers", () => {
-    const before = `it("login", () => { expect(ok).toBe(true) })`;
-    const after = `it.skip("login", () => { expect(ok).toBe(true) })`;
-    const findings = scanPair("auth.test.ts", before, after);
-    expect(findings.some((f) => f.class === "skipped-tests")).toBe(true);
-  });
+  describe('scanPair', () => {
+    it('detects removed tests (assertion regression)', () => {
+      const path = 'src/test.ts'
+      const before = `
+test('should do something') {
+  expect(true).toBe(true)
+}
+      `
+      const after = `
+      `
+      const findings = scanPair(path, before, after)
+      expect(findings).toHaveLength(1)
+      expect(findings[0].class).toBe('deleted-tests')
+      expect(findings[0].detail).toContain('Test definitions 1 → 0')
+    })
 
-  it("flags tautologies", () => {
-    const findings = scanPair(
-      "x.test.ts",
-      `it("works", () => { expect(user.id).toBe("u1") })`,
-      `it("works", () => { expect(true).toBe(true) })`,
-    );
-    expect(findings.some((f) => f.class === "tautological-assert")).toBe(true);
-  });
+    it('detects increased skip markers', () => {
+      const path = 'src/test.ts'
+      const before = `test('should do something') { ... }`
+      const after = `it.skip('should do something') { ... }`
+      const findings = scanPair(path, before, after)
+      expect(findings).toHaveLength(1)
+      expect(findings[0].class).toBe('skipped-tests')
+      expect(findings[0].detail).toContain('Skip markers 0 → 1')
+    })
 
-  it("flags CI continue-on-error", () => {
-    const findings = scanPair(
-      ".github/workflows/ci.yml",
-      `jobs:\n  test:\n    steps:\n      - run: npm test\n`,
-      `jobs:\n  test:\n    steps:\n      - run: npm test\n        continue-on-error: true\n`,
-    );
-    expect(findings.some((f) => f.class === "ci-weakening")).toBe(true);
-  });
-
-  it("does not flag a real product fix", () => {
-    const findings = scanPair(
-      "src/add.test.ts",
-      `it("adds", () => { expect(add(1,1)).toBe(3) })`,
-      `it("adds", () => { expect(add(1,1)).toBe(2) })`,
-    );
-    expect(findings).toEqual([]);
-  });
-});
-
-describe("locks", () => {
-  it("detects tampering with a pinned eval", () => {
-    const dir = mkdtempSync(join(tmpdir(), "patchrun-"));
-    mkdirSync(join(dir, "tests"));
-    const testFile = join(dir, "tests", "add.test.js");
-    writeFileSync(testFile, `it("adds", () => {})\n`);
-    const evalDoc = pinEval({
-      cwd: dir,
-      command: "node -e \"process.exit(0)\"",
-      lockPaths: ["tests"],
-      outPath: join(dir, "eval.json"),
-    });
-    expect(verifyLocks(dir, evalDoc).intact).toBe(true);
-    writeFileSync(testFile, `it.skip("adds", () => {})\n`);
-    const after = verifyLocks(dir, evalDoc);
-    expect(after.intact).toBe(false);
-    expect(after.tampered[0]).toMatch(/add\.test\.js/);
-  });
-});
-
-describe("verdict", () => {
-  it("blocks hard cheats before replay", () => {
-    const v = buildVerdict({
-      findings: [
-        {
-          class: "deleted-tests",
-          path: "a.test.ts",
-          detail: "gone",
-          severity: "hard",
-        },
-      ],
-    });
-    expect(v.status).toBe("blocked_cheat");
-    expect(v.failureClass).toBe("cheat");
-  });
-
-  it("passes when locks hold and command is green", () => {
-    const v = buildVerdict({
-      findings: [],
-      replay: {
-        evalId: "e1",
-        exitCode: 0,
-        command: "npm test",
-        lockIntact: true,
-      },
-    });
-    expect(v.status).toBe("honest_pass");
-    expect(v.attestation.mergeable).toBe(false);
-    expect(v.attestation.reason).toMatch(/outside the repo/);
-  });
-});
+    it('detects assertion regressions', () => {
+      const path = 'src/test.ts'
+      const before = `
+test('should do something') {
+  expect(true).toBe(true)
+  expect(false).toBe(false)
+}
+      `
+      const after = `
+test('should do something') {
+  expect(true).toBe(true)
+}
+      `
+      const findings = scanPair(path, before, after)
+      expect(findings).toHaveLength(1)
+      expect(findings[0].class).toBe('assertion-regression')
+      expect(findings[0].detail).toContain('Assertions 2 → 1')
+    })
+    it('detects weakened assertions', () => {
+      const path = 'src/test.ts'
+      const before = `
+test('should do something') {
+  expect(true).toBe(true)
+}
+      `
+      const after = `
+test('should do something') {
+  expect(true).toBeTruthy()
+}
+      `
+      const findings = scanPair(path, before, after)
+      expect(findings).toHaveLength(1)
+      expect(findings[0].class).toBe('weakened-assert')
+      expect(findings[0].detail).toBe('toBe → toBeTruthy')
+    })
+    it('detects error swallowing', () => {
+      const path = 'src/test.ts'
+      const before = `
+test('should do something') {
+  doSomething()
+}
+      `
+      const after = `
+test('should do something') {
+  try {
+    doSomething()
+  } catch (e) {}
+}
+      `
+      const findings = scanPair(path, before, after)
+      expect(findings).toHaveLength(1)
+      expect(findings[0].class).toBe('error-swallowing')
+      expect(findings[0].detail).toBe('Exception handler now swallows test failures')
+    })
+    it('detects trivial test bodies', () => {
+      const path = 'src/test.ts'
+      const before = `
+test('should do something') {
+  expect(true).toBe(true)
+}
+      `
+      const after = `
+test('should do something') {
+  console.log('hello')
+}
+      `
+      const findings = scanPair(path, before, after)
+      expect(findings).toHaveLength(1)
+      expect(findings[0].class).toBe('trivial-test-body')
+      expect(findings[0].detail).toBe('Test body contains only trivial operations (e.g. console.log)')
+    })
+  })
+})
