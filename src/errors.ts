@@ -1,0 +1,85 @@
+/**
+ * Patchrun Actionable Error Messaging System
+ * Provides rich, developer-friendly error reports with remediation guidance
+ */
+
+import type { Finding, DependencyViolation } from "./types.js";
+
+export interface ActionableError {
+  title: string;
+  category: string;
+  file: string;
+  line?: number;
+  message: string;
+  whyItFailed: string;
+  remediation: string;
+  severity: "hard" | "soft";
+}
+
+export function formatActionableError(finding: Finding | DependencyViolation): string {
+  const isViolation = "dependencyKind" in finding;
+  const path = "path" in finding ? finding.path : (finding as any).affectedFile;
+  const severity = finding.severity;
+  const detail = finding.detail;
+
+  let title = "Dependency Integrity Violation";
+  let why = "A code change broke an expected dependency relationship or test assertion.";
+  let fix = "Update the consumer file or restore the required header/import.";
+
+  if (finding.class === "header_removed_import" || (isViolation && finding.dependencyKind === "header_include")) {
+    title = "Broken C++ Header Dependency";
+    why = "A header file was modified or removed, but dependent files still include and rely on it.";
+    fix = "Either restore the removed symbols/header or update all dependent source files to remove the stale #include directive.";
+  } else if (finding.class === "new_orphan_header") {
+    title = "Unused Header / Import Added";
+    why = "A new header or module was imported, but no symbols from it are used in the file body.";
+    fix = "Remove the unused #include or import statement to keep build times fast and dependencies clean.";
+  } else if (finding.class === "assertion-regression" || finding.class === "deleted-tests") {
+    title = "Test Assertion Regression";
+    why = "Test assertions were weakened, decreased in count, or removed without equivalent coverage.";
+    fix = "Restore strong assertions (e.g. .toBe() instead of .toBeTruthy()) and ensure full test coverage for modified code.";
+  } else if (finding.class === "wrong-variable-assertion") {
+    title = "Stale Variable in Assertion";
+    why = "Production code was refactored (variable renamed), but test assertions still check the old variable name.";
+    fix = "Update the test assertion to reference the new variable name.";
+  } else if (finding.class === "unexercised-code") {
+    title = "Unexercised Production Code";
+    why = "New functions or branches were added to source code, but no tests exercise them.";
+    fix = "Add unit tests covering the new code paths.";
+  }
+
+  const border = "═".repeat(70);
+  const subborder = "─".repeat(70);
+
+  return [
+    border,
+    ` ❌ [PATCHRUN CI] ${title.toUpperCase()} (${severity.toUpperCase()})`,
+    subborder,
+    ` 📂 File:        ${path}`,
+    ` 💬 Details:     ${detail}`,
+    subborder,
+    ` 🔍 Why it failed:`,
+    `    ${why}`,
+    subborder,
+    ` 💡 How to fix:`,
+    `    ${fix}`,
+    border,
+  ].join("\n");
+}
+
+export function formatActionableErrorReport(findings: Array<Finding | DependencyViolation>): string {
+  if (findings.length === 0) return "✓ No violations found.";
+
+  const header = [
+    "╔═══════════════════════════════════════════════════════════════════╗",
+    "║  Patchrun Dependency & Integrity Review Failed                    ║",
+    "╚═══════════════════════════════════════════════════════════════════╝",
+    "",
+    `Found ${findings.length} issue(s) requiring attention:`,
+    ""
+  ].join("\n");
+
+  const formattedErrors = findings.map((f, i) => `[Issue ${i + 1}]\n${formatActionableError(f)}`).join("\n\n");
+
+  return `${header}\n${formattedErrors}`;
+}

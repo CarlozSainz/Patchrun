@@ -101,10 +101,15 @@ export function cheatClasses(): Set<Finding["class"]> {
     "skipped-tests",
     "tautological-assert",
     "weakened-assert",
+    "trivial-test-body",
+    "missing-assertion",
+    "assertion-regression",
     "error-swallowing",
     "ci-weakening",
     "lock-tamper",
     "forged-override",
     "lab-bypass",
+    "commented-out-assertion",
+    "hardcoded-return-cheat",
   ]);
 }

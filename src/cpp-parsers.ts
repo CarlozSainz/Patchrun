@@ -38,6 +38,8 @@ export enum CPPASTNodeTypes {
   NAME_SPACE_DECL = "CppNameSpaceDecl",
   IMPORT_EXPLICIT = "CppImportExplicit",
   INCLUDE_STRING = "CppIncludeString",
+  NAMESPACE_BLOCK = "CppNamespaceBlock",
+  CLASS_BLOCK = "CppClassBlock",
 }
 
 /**
@@ -85,10 +87,10 @@ export async function parseCppFileWithPreprocessor(
  * Find all #include directives using regex-based extraction
  * These map to ImportDeclaration nodes in AST context
  */
-function extractCppIncludes(sourceCode: any, filePath: string): CPPIncludeDirective[] {
+export function extractCppIncludes(sourceCode: any, filePath: string): CPPIncludeDirective[] {
   const includes: CPPIncludeDirective[] = [];
+  const scopeStack: string[] = [];
 
-  // Match angle bracket includes (system and path)
   const angleIncludeRegex = /#\s*include\s*[<]([^>]+)>/g;
   let match;
 
@@ -101,7 +103,7 @@ function extractCppIncludes(sourceCode: any, filePath: string): CPPIncludeDirect
       value: includePath,
       kind: isSystemHeader ? "system" : "path",
       path: filePath,
-      // In TypeScript ESTree terms, this maps to ImportDeclaration
+      scope: [...scopeStack],
       mappedToImport: {
         type: CPPASTNodeTypes.IMPORT_EXPLICIT,
         source: includePath,
@@ -110,7 +112,6 @@ function extractCppIncludes(sourceCode: any, filePath: string): CPPIncludeDirect
       },
     });
 
-    // Also capture the string literal form
     const stringIncludeRegex = /#\s*include\s*[<]([^>]+)>/g;
     let stringMatch;
     while ((stringMatch = stringIncludeRegex.exec(sourceCode)) !== null) {
@@ -120,6 +121,7 @@ function extractCppIncludes(sourceCode: any, filePath: string): CPPIncludeDirect
           value: stringMatch[1],
           kind: isSystemHeader ? "system" : "path",
           path: filePath,
+          scope: [...scopeStack],
           mappedToImport: {
             type: CPPASTNodeTypes.IMPORT_EXPLICIT,
             source: stringMatch[1],
@@ -142,7 +144,70 @@ function extractCppIncludes(sourceCode: any, filePath: string): CPPIncludeDirect
     });
   }
 
-  return includes;
+  // Scope Detection (Namespace and Class)
+  const lines = sourceCode.split('\n');
+  let braceDepth = 0;
+  const scopeMap = new Map<number, string[]>(); // line number -> scope stack
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    // Skip comments
+    if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*')) {
+      continue;
+    }
+
+    // Track brace depth
+    const openBraces = (trimmed.match(/\{/g) || []).length;
+    const closeBraces = (trimmed.match(/\}/g) || []).length;
+
+    // Match namespace/class/struct BEFORE updating depth
+    const scopeMatch = trimmed.match(/(namespace|class|struct)\s+(\w+)(\s*\{)?/);
+    if (scopeMatch) {
+      const type = scopeMatch[1];
+      const name = scopeMatch[2];
+      scopeStack.push(`${type} ${name}`);
+      scopeMap.set(i, [...scopeStack]);
+    }
+
+    // Update brace depth
+    braceDepth += openBraces;
+    braceDepth -= closeBraces;
+
+    // Pop scope when we exit a block
+    if (closeBraces > 0 && scopeStack.length > 0) {
+      for (let j = 0; j < closeBraces; j++) {
+        if (scopeStack.length > 0) {
+          scopeStack.pop();
+        }
+      }
+    }
+
+    // Store current scope for this line
+    if (scopeStack.length > 0 && !scopeMap.has(i)) {
+      scopeMap.set(i, [...scopeStack]);
+    }
+  }
+
+  // Now re-scan includes with scope information
+  const linesArray = sourceCode.split('\n');
+  const finalIncludes: CPPIncludeDirective[] = [];
+
+  for (const inc of includes) {
+    // Find which line this include is on
+    const includeLineIdx = linesArray.findIndex(line =>
+      line.includes(`#include <${inc.value}>`) || line.includes(`#include "${inc.value}"`)
+    );
+
+    if (includeLineIdx !== -1 && scopeMap.has(includeLineIdx)) {
+      inc.scope = scopeMap.get(includeLineIdx);
+    }
+
+    finalIncludes.push(inc);
+  }
+
+  return finalIncludes;
 }
 
 /**
@@ -352,13 +417,8 @@ export function findAllIncludes(content: string): {
  * Get file path from line number for AST location tracking
  */
 function filePathFromLine(lineIndex: number): string {
-  try {
-    const fs = await import("fs/promises");
-    const content = await fs.readFile(`${lineIndex}.ts`, "utf-8");
-    return lineIndex;
-  } catch {
-    return "__location__";
-  }
+  // Simplified - just return a placeholder string representation
+  return `line_${lineIndex}`;
 }
 
 /**
@@ -399,6 +459,7 @@ export interface CPPIncludeDirective {
   path?: string;
   mappedToImport?: unknown;
   parameters?: any[];
+  scope?: string[];
 }
 
 export interface CPPIncludeDirectiveInfo {

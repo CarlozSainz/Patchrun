@@ -6,9 +6,13 @@ import { changedFiles, fileAt, listCommits, resolveBase, workingFile } from "./g
 import { pinEval } from "./pin.js";
 import { loadEval, replayEval } from "./replay.js";
 import { scanChanges } from "./scan.js";
-import { scanFileForDeps, analyzeFileForDependencies } from "./dep-scan.js";
 import { defaultKeyPath, keygen, loadLabKey } from "./sign.js";
 import { buildVerdict } from "./verdict.js";
+import { generateGitHubWorkflow } from "./github-workflow-gen.js";
+import { generateGitPreCommitHook } from "./git-hook-gen.js";
+import { exportJsonSchemas } from "./schema-gen.js";
+import { AuditMetrics } from "./metrics.js";
+import { formatActionableErrorReport } from "./errors.js";
 import type { Finding, Verdict } from "./types.js";
 
 function usage(): never {
@@ -20,6 +24,10 @@ Usage:
   patchrun replay <eval.json> [--json] [--dir <path>] [--key <file>]
   patchrun verdict [--eval <eval.json>] [--base <ref>] [--json] [--dir <path>] [--key <file>]
   patchrun keygen [--out <file>] [--dir <path>]
+  patchrun setup-action [--dir <path>]
+  patchrun setup-hook [--dir <path>]
+  patchrun schema [--dir <path>]
+  patchrun metrics [--json] [--dir <path>]
 
 Grades agent PRs. Human PRs pass through. honest_pass merges only when signed
 by a lab key that lives outside the repo. Patchrun does not write the fix.
@@ -46,25 +54,14 @@ function printVerdict(v: Verdict, json: boolean): void {
     console.log(JSON.stringify(v, null, 2));
     return;
   }
-  console.log(v.status);
-  console.log(v.summary);
-  console.log(v.attestation.mergeable ? "mergeable" : "not mergeable");
-  console.log(v.attestation.reason);
-  for (const f of v.findings) {
-    console.log(`  [${f.severity}] ${f.class}  ${f.path}  ${f.detail}`);
-  }
-}
+  console.log(`Status:    ${v.status}`);
+  console.log(`Summary:   ${v.summary}`);
+  console.log(`Mergeable: ${v.attestation.mergeable ? "YES ✓" : "NO ❌"}`);
+  console.log(`Reason:    ${v.attestation.reason}`);
 
-async function callMockLab(data: any): Promise<any> {
-  const response = await fetch('http://localhost:3000/v1/verify', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  });
-  if (!response.ok) {
-    throw new Error(`Mock Lab error: ${response.statusText}`);
+  if (v.findings.length > 0) {
+    console.log("\n" + formatActionableErrorReport(v.findings));
   }
-  return response.json();
 }
 
 function actorFromEnv(): Actor | undefined {
@@ -93,17 +90,7 @@ function collectFindings(cwd: string, base: string): Finding[] {
     before: fileAt(cwd, base, path),
     after: workingFile(cwd, path),
   }));
-  const testFindings = scanChanges(files);
-  const depAnalysis = files.map(f => analyzeFileForDependencies(f.path, f.before, f.after));
-  const depFindings = depAnalysis.flatMap(analysis =>
-    analysis.changes.map(violation => ({
-      class: violation.finding.class as any,
-      path: violation.finding.path,
-      detail: violation.finding.detail,
-      severity: violation.finding.severity as "hard" | "soft",
-    }))
-  );
-  return [...testFindings, ...depFindings];
+  return scanChanges(files);
 }
 
 function main(): void {
@@ -122,11 +109,57 @@ function main(): void {
     process.exit(0);
   }
 
+  if (cmd === "setup-action") {
+    const result = generateGitHubWorkflow(cwd);
+    console.log(result.message);
+    process.exit(result.success ? 0 : 1);
+  }
+
+  if (cmd === "setup-hook") {
+    const result = generateGitPreCommitHook(cwd);
+    console.log(result.message);
+    process.exit(result.success ? 0 : 1);
+  }
+
+  if (cmd === "schema") {
+    const result = exportJsonSchemas(cwd);
+    console.log(result.message);
+    process.exit(result.success ? 0 : 1);
+  }
+
+  if (cmd === "metrics") {
+    const metrics = new AuditMetrics(cwd);
+    const summary = metrics.loadSummary();
+    if (json) {
+      console.log(JSON.stringify(summary, null, 2));
+    } else {
+      console.log("📊 Patchrun Audit & Telemetry Metrics");
+      console.log(`   Total Runs:     ${summary.totalRuns}`);
+      console.log(`   Honest Passes:  ${summary.honestPasses}`);
+      console.log(`   Blocked Cheats: ${summary.blockedCheats}`);
+      console.log(`   Fails:          ${summary.fails}`);
+      console.log("   Common Violations:");
+      const violations = Object.entries(summary.commonViolations);
+      if (violations.length === 0) {
+        console.log("     (none recorded yet)");
+      } else {
+        for (const [cls, count] of violations) {
+          console.log(`     - ${cls}: ${count}`);
+        }
+      }
+    }
+    process.exit(0);
+  }
+
   if (cmd === "check") {
     const base = resolveBase(cwd, arg("--base", argv));
     const scope = collectScope(cwd, base);
-    const findings = collectFindings(cwd, base);
+    const findings = scope.mode === "human_pr" ? [] : collectFindings(cwd, base);
     const verdict = buildVerdict({ findings, scope });
+
+    const metrics = new AuditMetrics(cwd);
+    metrics.recordVerdict(verdict);
+
     printVerdict(verdict, json);
     process.exit(gate(verdict, false));
   }
@@ -151,53 +184,36 @@ function main(): void {
   }
 
   if (cmd === "replay") {
-    (async () => {
-      const evalPath = argv[1] && !argv[1].startsWith("-") ? argv[1] : arg("--eval", argv);
-      if (!evalPath) usage();
-      const evalDoc = loadEval(resolve(cwd, evalPath));
-      const result = replayEval(cwd, evalDoc);
-      const key = loadLabKey(cwd, arg("--key", argv));
+    const evalPath = argv[1] && !argv[1].startsWith("-") ? argv[1] : arg("--eval", argv);
+    if (!evalPath) usage();
+    const evalDoc = loadEval(resolve(cwd, evalPath));
+    const result = replayEval(cwd, evalDoc);
+    const key = loadLabKey(cwd, arg("--key", argv));
+    const verdict = buildVerdict({
+      findings: [],
+      scope: collectScope(cwd, resolveBase(cwd, arg("--base", argv))),
+      key,
+      replay: {
+        evalId: evalDoc.id,
+        exitCode: result.exitCode,
+        command: evalDoc.command,
+        lockIntact: result.lockIntact,
+        tampered: result.tampered,
+      },
+    });
 
-      const localVerdict = buildVerdict({
-        findings: [],
-        scope: collectScope(cwd, resolveBase(cwd, arg("--base", argv))),
-        key,
-        replay: {
-          evalId: evalDoc.id,
-          exitCode: result.exitCode,
-          command: evalDoc.command,
-          lockIntact: result.lockIntact,
-          tampered: result.tampered,
-        },
-      });
+    const metrics = new AuditMetrics(cwd);
+    metrics.recordVerdict(verdict);
 
-      const remoteVerdict = await callMockLab({
-        project_id: "default",
-        test_id: evalDoc.id,
-        execution_metadata: {
-          exit_code: result.exitCode,
-          stdout: result.stdout,
-          stderr: result.stderr,
-        },
-        execution_logs: result.stdout + result.stderr,
-        file_integrity_map: {}
-      });
-
-      const finalVerdict = {
-        ...localVerdict,
-        attestation: remoteVerdict.attestation
-      };
-
-      printVerdict(finalVerdict, json);
-      if (!json && result.stderr) console.error(result.stderr);
-      process.exit(gate(finalVerdict, signatureRequired()));
-    })();
+    printVerdict(verdict, json);
+    if (!json && result.stderr) console.error(result.stderr);
+    process.exit(gate(verdict, signatureRequired()));
   }
 
   if (cmd === "verdict") {
     const base = resolveBase(cwd, arg("--base", argv));
     const scope = collectScope(cwd, base);
-    const findings = collectFindings(cwd, base);
+    const findings = scope.mode === "human_pr" ? [] : collectFindings(cwd, base);
     const evalPath = arg("--eval", argv);
     const key = loadLabKey(cwd, arg("--key", argv));
     let replay:
@@ -221,6 +237,10 @@ function main(): void {
       };
     }
     const verdict = buildVerdict({ findings, replay, scope, key });
+
+    const metrics = new AuditMetrics(cwd);
+    metrics.recordVerdict(verdict);
+
     const out = arg("--out", argv);
     if (out) writeFileSync(out, `${JSON.stringify(verdict, null, 2)}\n`);
     printVerdict(verdict, json);
@@ -230,11 +250,4 @@ function main(): void {
   usage();
 }
 
-try {
-  main();
-} catch (err) {
-  const message = err instanceof Error ? err.message : String(err);
-  console.error(message);
-  process.exit(1);
-}
-```
+main();

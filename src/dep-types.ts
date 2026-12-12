@@ -271,29 +271,6 @@ export function extractIncludeDependencies(
 
   return deps;
 }
-  const deps: Dependency[] = [];
-
-  // Match #include statements (both inline and system)
-  const includeRegex = /#\s*include\s*[<]([^>]+)>|[<]([^>]+)>/gm;
-  let match;
-
-  while ((match = includeRegex.exec(content)) !== null) {
-    const includePath = match[1] || match[2];
-
-    // Skip system includes (indicated by <>) and common system headers
-    if (isSystemHeader(includePath)) continue;
-
-    deps.push({
-      from: filename,
-      to: includePath.replace(/[^\/]+$/, ""), // Remove last component for cleaner reference
-      kind: DependencyKind.HEADER_INCLUDE,
-      symbol: includePath.replace(/^\./, ""),
-      includeLine: match[0],
-    });
-  }
-
-  return deps;
-}
 
 /**
  * Check if a path represents a system header
@@ -400,7 +377,7 @@ export async function buildDependencyGraph(
   const graph: Partial<DependencyGraph> = {
     nodes,
     edges,
-    version: `v1.0.0-${Date.now().toISOString().split("T")[0]}`,
+    version: `v1.0.0-${new Date().toISOString().split("T")[0]}`,
     metadata,
   };
 

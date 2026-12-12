@@ -14,24 +14,30 @@ inputs:
     required: false
     default: ""
   lab_key:
-    description: The Patchrun lab key (passed as a GitHub Secret)
+    description: The Patchrun lab key (ed25519 private key as GitHub Secret)
     required: false
   fail_on_block:
     description: Fail the job on blocked_cheat or fail
     required: false
     default: "true"
-  mode:
-    description: Analysis mode for dep-analyzer (scan, graph, diff, check)
+  json_output:
+    description: Output verdict as JSON
     required: false
-    default: ""
-  deps_files:
-    description: C++ files to analyze for dependency issues
+    default: "true"
+  post_comment:
+    description: Post findings as PR comment (requires GITHUB_TOKEN)
     required: false
-    default: ""
+    default: "false"
 outputs:
   verdict:
-    description: Path to verdict JSON
-    value: ${{ steps.run.outputs.verdict }}
+    description: Path to verdict JSON file
+    value: ${{ steps.verdict.outputs.path }}
+  status:
+    description: Verdict status (honest_pass, blocked_cheat, fail, human_pr)
+    value: ${{ steps.verdict.outputs.status }}
+  mergeable:
+    description: Whether PR is mergeable (true/false)
+    value: ${{ steps.verdict.outputs.mergeable }}
 runs:
   using: composite
   steps:
@@ -39,65 +45,115 @@ runs:
       uses: actions/setup-node@v4
       with:
         node-version: "20"
-        cache: 'npm'
 
     - name: Install Patchrun
       shell: bash
       run: |
         cd "${{ github.action_path }}"
-        npm ci
+        npm ci --production
         npm run build
 
-    - name: Run Patchrun Dependency Analyzer
-      id: run
+    - name: Write Lab Key
+      if: inputs.lab_key != ''
+      shell: bash
+      run: |
+        mkdir -p ~/.patchrun
+        echo "${{ inputs.lab_key }}" > ~/.patchrun/lab.key
+        chmod 600 ~/.patchrun/lab.key
+
+    - name: Run Patchrun Check
+      id: check
       shell: bash
       env:
-        PATCHRUN_VERSION: latest
-        PATCHRUN_MODE: ${{ inputs.mode }}
-        DEPS_FILES: ${{ inputs.deps_files }}
-        PATHRUN_ACTOR: ${{ github.actor }}
-        PATCHRUN_REQUIRE_ATTESTATION: "1"
+        PATCHRUN_BASE: ${{ inputs.base }}
+        PATCHRUN_EVAL: ${{ inputs.eval }}
       run: |
-        set -euo pipefail
+        cd "${{ github.action_path }}"
 
-        # Install and build
-        npm ci || true
-        npm run build || true
-
-        # Check for deps analysis requirements
-        if [ "${{ inputs.mode }}" = "check" ] || [ "${{ inputs.mode }}" = "graph" ]; then
-          DEPS_JSON="${{ github.workspace }}/deps.json"
-          FILES_INPUT="${{ inputs.deps_files }}"
-
-          if [ -n "$FILES_INPUT" ]; then
-            DEPS_JSON="deps-analysis-results.json"
-
-            # Use scan mode if specific files are provided, else check
-            if [ -n "$FILES_INPUT" ]; then
-              npx tsx "src/dep-cli.ts" --mode scan --files $FILES_INPUT --json > "$DEPS_JSON" || true
-            else
-              npx tsx "src/dep-cli.ts" --mode check --json > "$DEPS_JSON" || true
-            fi
-          else
-            npx tsx "src/dep-cli.ts" --mode check --json > "$DEPS_JSON" || true
-          fi
-
-          # Run verdict check
-          node "dist/dep-cli.js" --mode check || true
+        BASE_ARG=""
+        if [ -n "$PATCHRUN_BASE" ]; then
+          BASE_ARG="--base $PATCHRUN_BASE"
         fi
 
-        # Run standard patchrun if required
-        NODE_VERSION="20"
-        npx tsx "src/cli.ts" --json || CODE=$?
+        EVAL_ARG=""
+        if [ -n "$PATCHRUN_EVAL" ]; then
+          EVAL_ARG="--eval $PATCHRUN_EVAL"
+        fi
 
-        set +e
-        node "dist/cli.js" --json > /dev/null 2>&1 || CODE=1
+        KEY_ARG=""
+        if [ -f ~/.patchrun/lab.key ]; then
+          KEY_ARG="--key ~/.patchrun/lab.key"
+        fi
 
-        set -e
-        exit $CODE
+        VERDICT_PATH="${{ github.workspace }}/patchrun-verdict.json"
 
-    - name: Report Dependency Results
-      if: steps.run.outputs.verdict != ''
+        # Run verdict command
+        node dist/cli.js verdict $BASE_ARG $EVAL_ARG $KEY_ARG --json > "$VERDICT_PATH" || EXIT_CODE=$?
+
+        # Parse verdict
+        STATUS=$(jq -r '.status' "$VERDICT_PATH")
+        MERGEABLE=$(jq -r '.attestation.mergeable' "$VERDICT_PATH")
+
+        echo "path=$VERDICT_PATH" >> $GITHUB_OUTPUT
+        echo "status=$STATUS" >> $GITHUB_OUTPUT
+        echo "mergeable=$MERGEABLE" >> $GITHUB_OUTPUT
+
+        # Pretty print to logs
+        echo "=== Patchrun Verdict ==="
+        jq '.' "$VERDICT_PATH"
+
+        exit ${EXIT_CODE:-0}
+
+    - name: Post PR Comment
+      if: inputs.post_comment == 'true' && github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs');
+          const verdict = JSON.parse(fs.readFileSync('${{ steps.check.outputs.path }}', 'utf8'));
+
+          let comment = `## 🛡️ Patchrun Verdict\n\n`;
+          comment += `**Status:** \`${verdict.status}\`\n`;
+          comment += `**Mergeable:** ${verdict.attestation.mergeable ? '✅' : '❌'}\n\n`;
+
+          if (verdict.findings && verdict.findings.length > 0) {
+            comment += `### Findings (${verdict.findings.length})\n\n`;
+            for (const finding of verdict.findings.slice(0, 10)) {
+              const icon = finding.severity === 'hard' ? '🚫' : '⚠️';
+              comment += `${icon} **${finding.class}** in \`${finding.path}\`\n`;
+              comment += `   ${finding.detail}\n\n`;
+            }
+            if (verdict.findings.length > 10) {
+              comment += `\n_...and ${verdict.findings.length - 10} more_\n`;
+            }
+          }
+
+          if (verdict.summary) {
+            comment += `\n---\n${verdict.summary}\n`;
+          }
+
+          await github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: comment
+          });
+
+    - name: Check Verdict Status
+      id: verdict
       shell: bash
       run: |
-        cat "${{ steps.run.outputs.verdict }}" || echo "No verdict output"
+        MERGEABLE="${{ steps.check.outputs.mergeable }}"
+        STATUS="${{ steps.check.outputs.status }}"
+        FAIL_ON_BLOCK="${{ inputs.fail_on_block }}"
+
+        echo "path=${{ steps.check.outputs.path }}" >> $GITHUB_OUTPUT
+        echo "status=$STATUS" >> $GITHUB_OUTPUT
+        echo "mergeable=$MERGEABLE" >> $GITHUB_OUTPUT
+
+        if [ "$FAIL_ON_BLOCK" = "true" ] && [ "$MERGEABLE" != "true" ]; then
+          echo "❌ Patchrun blocked this PR (status: $STATUS)"
+          exit 1
+        fi
+
+        echo "✅ Patchrun verdict: $STATUS"

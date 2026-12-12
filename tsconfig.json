@@ -11,6 +11,16 @@
     "declaration": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts"],
+  "include": [
+    "src/authors.ts",
+    "src/cli.ts",
+    "src/git.ts",
+    "src/pin.ts",
+    "src/replay.ts",
+    "src/scan.ts",
+    "src/sign.ts",
+    "src/types.ts",
+    "src/verdict.ts"
+  ],
   "exclude": ["src/**/*.test.ts"]
 }
