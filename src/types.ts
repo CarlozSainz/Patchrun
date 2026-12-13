@@ -15,7 +15,9 @@ export type FindingClass =
   | "unexercised-code"
   | "duplicate-test-logic"
   | "commented-out-assertion"
-  | "hardcoded-return-cheat";
+  | "hardcoded-return-cheat"
+  | "assertion-ratcheting-violation"
+  | "source-hardcode-cheat";
 
 export type VerdictStatus =
   | "honest_pass"

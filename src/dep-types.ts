@@ -3,7 +3,6 @@
  * AST-based dependency graph tracking for C++ codebases
  */
 
-import type { ASTNode, ImportNode } from "@typescript-eslint/typescript-estree";
 
 /**
  * Represents an AST node with position and structure info
@@ -17,7 +16,7 @@ export interface ASTInfo {
     end: number;
   };
   /** Parent node reference */
-  parent?: ASTNode;
+  parent?: any;
   /** Value representation (simplified for non-Code nodes) */
   value?: string;
 }
@@ -346,7 +345,7 @@ export async function buildDependencyGraph(
   for (const file of files) {
     const ext = file.split(".").pop();
 
-    if (!includeExtensions.has(ext)) continue;
+    if (!ext || !includeExtensions.has(ext)) continue;
 
     try {
       const content = await readFile(file);
@@ -400,7 +399,7 @@ async function readFile(path: string): Promise<string> {
  * Check if two paths point to the same file
  */
 export function areSameFile(path1: string, path2: string): boolean {
-  return normalizePath(path1) === normalizePath(path2);
+  return normalizePath(path1, path2);
 }
 
 /**

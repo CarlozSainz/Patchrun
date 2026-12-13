@@ -111,5 +111,7 @@ export function cheatClasses(): Set<Finding["class"]> {
     "lab-bypass",
     "commented-out-assertion",
     "hardcoded-return-cheat",
+    "assertion-ratcheting-violation",
+    "source-hardcode-cheat",
   ]);
 }

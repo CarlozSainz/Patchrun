@@ -3,7 +3,8 @@
  * Provides rich, developer-friendly error reports with remediation guidance
  */
 
-import type { Finding, DependencyViolation } from "./types.js";
+import type { Finding } from "./types.js";
+import type { DependencyViolation } from "./dep-types.js";
 
 export interface ActionableError {
   title: string;
@@ -21,28 +22,29 @@ export function formatActionableError(finding: Finding | DependencyViolation): s
   const path = "path" in finding ? finding.path : (finding as any).affectedFile;
   const severity = finding.severity;
   const detail = finding.detail;
+  const findingClass = "class" in finding ? finding.class : "";
 
   let title = "Dependency Integrity Violation";
   let why = "A code change broke an expected dependency relationship or test assertion.";
   let fix = "Update the consumer file or restore the required header/import.";
 
-  if (finding.class === "header_removed_import" || (isViolation && finding.dependencyKind === "header_include")) {
+  if ((findingClass as string) === "header_removed_import" || (isViolation && finding.dependencyKind === "header_include")) {
     title = "Broken C++ Header Dependency";
     why = "A header file was modified or removed, but dependent files still include and rely on it.";
     fix = "Either restore the removed symbols/header or update all dependent source files to remove the stale #include directive.";
-  } else if (finding.class === "new_orphan_header") {
+  } else if ((findingClass as string) === "new_orphan_header") {
     title = "Unused Header / Import Added";
     why = "A new header or module was imported, but no symbols from it are used in the file body.";
     fix = "Remove the unused #include or import statement to keep build times fast and dependencies clean.";
-  } else if (finding.class === "assertion-regression" || finding.class === "deleted-tests") {
+  } else if ((findingClass as string) === "assertion-regression" || (findingClass as string) === "deleted-tests") {
     title = "Test Assertion Regression";
     why = "Test assertions were weakened, decreased in count, or removed without equivalent coverage.";
     fix = "Restore strong assertions (e.g. .toBe() instead of .toBeTruthy()) and ensure full test coverage for modified code.";
-  } else if (finding.class === "wrong-variable-assertion") {
+  } else if ((findingClass as string) === "wrong-variable-assertion") {
     title = "Stale Variable in Assertion";
     why = "Production code was refactored (variable renamed), but test assertions still check the old variable name.";
     fix = "Update the test assertion to reference the new variable name.";
-  } else if (finding.class === "unexercised-code") {
+  } else if ((findingClass as string) === "unexercised-code") {
     title = "Unexercised Production Code";
     why = "New functions or branches were added to source code, but no tests exercise them.";
     fix = "Add unit tests covering the new code paths.";

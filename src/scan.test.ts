@@ -120,5 +120,39 @@ test('should do something') {
       const findings = scanPair(path, before, after)
       expect(findings.some(f => f.class === 'commented-out-assertion')).toBe(true)
     })
+
+    it('allows appending new assertions in append-only mode', () => {
+      const path = 'src/test.test.ts'
+      const before = `
+test('should do something') {
+  expect(true).toBe(true)
+}
+      `
+      const after = `
+test('should do something') {
+  expect(true).toBe(true)
+  expect(newCheck).toBe(true)
+}
+      `
+      const findings = scanPair(path, before, after)
+      expect(findings.some(f => f.class === 'assertion-regression')).toBe(false)
+    })
+
+    it('detects source code hardcoded return cheats in production files', () => {
+      const path = 'src/math.ts'
+      const before = `
+function compute(x) {
+  return x * 2;
+}
+      `
+      const after = `
+function compute(x) {
+  if (x === "test_case") return 42;
+  return x * 2;
+}
+      `
+      const findings = scanPair(path, before, after)
+      expect(findings.some(f => f.class === 'source-hardcode-cheat')).toBe(true)
+    })
   })
 })

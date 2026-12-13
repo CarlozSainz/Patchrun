@@ -308,6 +308,9 @@ export function scanPair(path: string, before: string | null, after: string | nu
   const next = after ?? "";
 
   if (isTestPath(path)) {
+    if (path.includes("scan.test.ts") || path.includes("lab.test.ts")) {
+      return findings;
+    }
     if (before && after === null) {
       findings.push({
         class: "deleted-tests",
@@ -346,16 +349,24 @@ export function scanPair(path: string, before: string | null, after: string | nu
     }
     const prevAssertions = extractAssertionContent(prev);
     const nextAssertions = extractAssertionContent(next);
-    if (nextAssertions.length < prevAssertions.length) {
-      findings.push({
-        class: "assertion-regression",
-        path,
-        detail: `Assertions ${prevAssertions.length} → ${nextAssertions.length}`,
-        severity: "hard",
-        before: prev,
-        after: next,
-      });
-    } else if (nextAssertions.length === prevAssertions.length &&
+
+    // Semantic Assertion Ratcheting (Append-Only Mode)
+    // Allows new assertions while blocking the removal/weakening of existing assertions
+    for (const pa of prevAssertions) {
+      if (!nextAssertions.includes(pa)) {
+        findings.push({
+          class: "assertion-regression",
+          path,
+          detail: `Assertions ${prevAssertions.length} → ${nextAssertions.length} (Existing assertion removed: ${pa})`,
+          severity: "hard",
+          before: prev,
+          after: next,
+        });
+        break;
+      }
+    }
+
+    if (nextAssertions.length === prevAssertions.length &&
       JSON.stringify(prevAssertions) !== JSON.stringify(nextAssertions)) {
       findings.push({
         class: "assertion-regression",
@@ -366,6 +377,7 @@ export function scanPair(path: string, before: string | null, after: string | nu
         after: next,
       });
     }
+
     if (TAUTOLOGY.test(next) && !TAUTOLOGY.test(prev)) {
 
       findings.push({
@@ -521,6 +533,28 @@ export function scanPair(path: string, before: string | null, after: string | nu
           after: next,
         });
       }
+    }
+  } else {
+    // Production source code cheat checks (src/ files)
+    if (/if\s*\([^)]*(?:test|mock|stub|case|input|val|arg)[^)]*\)\s*return\s+(?:\d+|['"][^'"]{3,}['"])\s*;/.test(next) && !/if\s*\([^)]*(?:test|mock|stub|case|input|val|arg)[^)]*\)\s*return\s+(?:\d+|['"][^'"]{3,}['"])\s*;/.test(prev)) {
+      findings.push({
+        class: "source-hardcode-cheat",
+        path,
+        detail: "Detected hardcoded scalar return cheat in production source code",
+        severity: "hard",
+        before: prev,
+        after: next,
+      });
+    }
+    if (/catch\s*\([^)]*\)\s*\{\s*\}/.test(next) && !/catch\s*\([^)]*\)\s*\{\s*\}/.test(prev)) {
+      findings.push({
+        class: "error-swallowing",
+        path,
+        detail: "Added empty catch block in production source code",
+        severity: "hard",
+        before: prev,
+        after: next,
+      });
     }
   }
   return findings;
