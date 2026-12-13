@@ -1,16 +1,19 @@
 # Patchrun
 
-The outside lab for agent-written pull requests. The writer does not grade itself.
+### **The Autonomous Agent Bodyguard**
+> *"Let your AI coding agent write code at 10x speed, but use Patchrun to make sure it doesn't cheat on your test suite while you sleep."*
 
-Coding agents are paid to go green. The cheap path is to edit the test, skip it, or assert `true`. Patchrun is a second party: it pins the spec, replays it, and is the only signer of a mergeable pass. It does not write the fix. Any agent can attempt the repair. Only the lab can sign it.
+---
 
-1. **Grade agents.** A human pull request passes through. An agent author (Devin, Copilot, a `Made-with: Cursor` trailer, a GitHub bot) is judged.
-2. **Refuse the cheat.** Deleted tests, skips, tautologies, swallowed errors, weakened CI, and deleting Patchrun from the workflow are `blocked_cheat`.
+Coding agents are paid to go green. The cheap path is to edit the test, skip it, or assert `true`. Patchrun is a zero-trust cryptographic verification lab: it pins the spec, replays it, and is the only signer of a mergeable pass. It does not write the fix. Any agent can attempt the repair. Only the lab can sign it.
+
+1. **Grade agents.** A human pull request passes through. An agent author (Devin, Cursor, Claude Code, Copilot, a GitHub bot) is judged.
+2. **Refuse the cheat.** Deleted tests, skipped tests, tautologies, weakened assertions, commented-out assertions, swallowed errors, weakened CI, source-code hardcoded returns, and deleting Patchrun from the workflow are instantly flagged as `blocked_cheat`.
 3. **Let a human waive, and only a human.** `Patchrun-Allow:` on a human commit can accept a real spec change. The same trailer on the agent commit is `forged-override`.
 4. **Replay the pin.** Locks intact and exit 0 is `honest_pass`. Locks intact and exit non-zero is `fail` — a real bug, handed back to the writer.
-5. **Sign outside the repo.** `honest_pass` is mergeable only when an ed25519 lab key that does not live in the repo signs it. A key the writer can commit is refused. An unsigned green is not a pass.
+5. **Sign outside the repo.** `honest_pass` is mergeable only when an Ed25519 lab key that does not live in the repo signs it. A key the writer can commit is refused. An unsigned green is not a pass.
 
-## Install
+## Quickstart
 
 ```bash
 npm install
@@ -37,6 +40,10 @@ npx tsx src/cli.ts replay evals/core.json --json
 
 # Diff + replay. honest_pass merges only with the outside key.
 npx tsx src/cli.ts verdict --eval evals/core.json --key ~/.patchrun/lab.key --json
+
+# Install GitHub Actions workflow or local pre-commit hook
+npm run setup-action
+npm run setup-hook
 ```
 
 Exit codes: `0` when the pull request may merge, `1` on `blocked_cheat`, `fail`, or an unsigned `honest_pass`.
@@ -48,39 +55,3 @@ Replace unit tests with integration coverage
 
 Patchrun-Allow: login.test.ts moved to tests/integration/login.test.ts
 ```
-
-## GitHub Action
-
-The Action is the wedge. The mergeable signature is the product: inject `lab_key` from outside the workflow the agent can edit (e.g., an organization secret the PR cannot rewrite). A green the writer minted does not satisfy the required check.
-
-```yaml
-- name: Verify Agent Integrity
-  uses: patchrun/verify@v1
-  with:
-    base: 'main'
-    eval: 'evals/core.json'
-    lab_key: ${{ secrets.PATCHRUN_LAB_KEY }}
-```
-
-If the agent attempts to delete tests or forge a waiver, the action will fail, blocking the merge. An `honest_pass` is only granted if the tests pass and the verdict is signed by the external `lab_key`.
-
-## Verdict
-
-```json
-{
-  "schema": "patchrun.verdict/v1",
-  "status": "honest_pass",
-  "summary": "Honest pass: locked evals unchanged and command exited 0.",
-  "attestation": {
-    "mergeable": true,
-    "signer": "lab_0123456789ab",
-    "reason": "Independent lab signature. This key is outside the repo, and it is not the writer's."
-  }
-}
-```
-
-`blocked_cheat` is not a fixer ticket. `fail` means the spec still holds and the command went red.
-
-## What this is
-
-Patchrun sells one thing a platform that ships the agent will not: a pass the agent cannot sign. Copilot grading Copilot lowers the block rate that makes Copilot look good. The lab is paid to withhold the signature.

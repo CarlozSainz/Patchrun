@@ -16,7 +16,9 @@ import { formatActionableErrorReport } from "./errors.js";
 import type { Finding, Verdict } from "./types.js";
 
 function usage(): never {
-  console.error(`patchrun — independent CI lab for agent-written code
+  console.error(`patchrun — The Autonomous Agent Bodyguard
+Let your AI coding agent write code at 10x speed, but use Patchrun to make sure
+it doesn't cheat on your test suite while you sleep.
 
 Usage:
   patchrun check [--base <ref>] [--json] [--dir <path>]
