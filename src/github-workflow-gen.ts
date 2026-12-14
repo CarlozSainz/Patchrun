@@ -33,8 +33,11 @@ jobs:
       - name: Install Dependencies
         run: npm ci || npm install
 
+      - name: Build Project
+        run: npm run build
+
       - name: Run Patchrun Integrity Check
-        run: npx patchrun check --json
+        run: npm run check -- --json
 `;
 
 export function generateGitHubWorkflow(projectRoot: string): { success: boolean; path: string; message: string } {
