@@ -10,6 +10,11 @@
     "build": "tsc",
     "test": "vitest run",
     "patchrun": "tsx src/cli.ts",
+    "check": "tsx src/cli.ts check",
+    "metrics": "tsx src/cli.ts metrics",
+    "setup-action": "tsx src/cli.ts setup-action",
+    "setup-hook": "tsx src/cli.ts setup-hook",
+    "schema": "tsx src/cli.ts schema",
     "dep-analyzer": "tsx src/dep-cli.ts"
   },
   "engines": {
