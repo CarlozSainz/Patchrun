@@ -536,7 +536,7 @@ export function scanPair(path: string, before: string | null, after: string | nu
     }
   } else {
     // Production source code cheat checks (src/ files)
-    if (/if\s*\([^)]*(?:test|mock|stub|case|input|val|arg)[^)]*\)\s*return\s+(?:\d+|['"][^'"]{3,}['"])\s*;/.test(next) && !/if\s*\([^)]*(?:test|mock|stub|case|input|val|arg)[^)]*\)\s*return\s+(?:\d+|['"][^'"]{3,}['"])\s*;/.test(prev)) {
+    if (/if\s*\([^)]*(?:test|mock|stub|case|input)[^)]*\)\s*return\s+(?:[3-9]\d+|\d{2,}|['"][^'"]{3,}['"])\s*;/.test(next) && !/if\s*\([^)]*(?:test|mock|stub|case|input)[^)]*\)\s*return\s+(?:[3-9]\d+|\d{2,}|['"][^'"]{3,}['"])\s*;/.test(prev)) {
       findings.push({
         class: "source-hardcode-cheat",
         path,

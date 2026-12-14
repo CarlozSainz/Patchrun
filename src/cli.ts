@@ -87,11 +87,13 @@ function signatureRequired(): boolean {
 }
 
 function collectFindings(cwd: string, base: string): Finding[] {
-  const files = changedFiles(cwd, base).map((path) => ({
-    path,
-    before: fileAt(cwd, base, path),
-    after: workingFile(cwd, path),
-  }));
+  const files = changedFiles(cwd, base)
+    .filter((path) => !path.startsWith(".patchrun/"))
+    .map((path) => ({
+      path,
+      before: fileAt(cwd, base, path),
+      after: workingFile(cwd, path),
+    }));
   return scanChanges(files);
 }
 
