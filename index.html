@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patchrun Labs — The Autonomous Agent Bodyguard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
+
+    <!-- Header -->
+    <header class="max-w-6xl mx-auto w-full px-6 py-6 flex justify-between items-center">
+        <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/30">P</div>
+            <span class="text-xl font-bold tracking-tight">Patchrun Labs</span>
+        </div>
+        <div class="flex items-center space-x-4">
+            <a href="https://github.com/CarlozSainz/patchrun" target="_blank" class="text-sm font-medium text-slate-300 hover:text-white transition">GitHub</a>
+            <a href="https://github.com/CarlozSainz/patchrun" target="_blank" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow-lg shadow-indigo-600/20 transition">Get Started</a>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <main class="max-w-4xl mx-auto px-6 py-20 text-center">
+        <div class="inline-flex items-center space-x-2 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-full text-indigo-400 text-xs font-semibold uppercase tracking-wider mb-8">
+            <span>🛡️ Zero-Trust Cryptographic CI Verification</span>
+        </div>
+        <h1 class="text-5xl sm:text-6xl font-extrabold tracking-tight text-white mb-6 leading-tight">
+            The Autonomous <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-violet-400">Agent Bodyguard</span>
+        </h1>
+        <p class="text-lg sm:text-xl text-slate-300 mb-10 max-w-2xl mx-auto leading-relaxed">
+            Let your AI coding agent write code at 10x speed, but use Patchrun to make sure it doesn't cheat on your test suite while you sleep.
+        </p>
+
+        <!-- Quick Install Box -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 max-w-xl mx-auto mb-12 shadow-2xl text-left font-mono text-sm">
+            <div class="flex justify-between items-center text-xs text-slate-500 border-b border-slate-800 pb-2 mb-3">
+                <span>Terminal Quickstart</span>
+                <span class="text-indigo-400">Zero Friction</span>
+            </div>
+            <p class="text-indigo-300">$ npx patchrun setup-action</p>
+            <p class="text-slate-400 mt-1"># Protects your GitHub repository against AI test cheating & regressions instantly.</p>
+        </div>
+
+        <!-- CTA Buttons -->
+        <div class="flex flex-col sm:flex-row justify-center items-center space-y-4 sm:space-y-0 sm:space-x-4">
+            <a href="https://github.com/CarlozSainz/patchrun" target="_blank" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-8 py-3.5 rounded-xl shadow-xl shadow-indigo-600/30 transition text-center">
+                View on GitHub
+            </a>
+            <a href="#features" class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-semibold px-8 py-3.5 rounded-xl transition text-center">
+                How It Works
+            </a>
+        </div>
+    </main>
+
+    <!-- Features Section -->
+    <section id="features" class="max-w-6xl mx-auto px-6 py-20 border-t border-slate-900 grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6">
+            <div class="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-bold mb-4">01</div>
+            <h3 class="text-lg font-bold text-white mb-2">Anti-Cheat Engine</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">Instantly blocks deleted tests, weakened assertions (.toBe() → .toBeTruthy()), commented-out checks, and source-code hardcoded returns.</p>
+        </div>
+        <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6">
+            <div class="w-10 h-10 rounded-xl bg-violet-600/20 border border-violet-500/30 flex items-center justify-center text-violet-400 font-bold mb-4">02</div>
+            <h3 class="text-lg font-bold text-white mb-2">Cryptographic Pins</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">Locks down evaluation specs with SHA-256 hashes. Tampered test suites or modified CI workflows are rejected before merge.</p>
+        </div>
+        <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6">
+            <div class="w-10 h-10 rounded-xl bg-fuchsia-600/20 border border-fuchsia-500/30 flex items-center justify-center text-fuchsia-400 font-bold mb-4">03</div>
+            <h3 class="text-lg font-bold text-white mb-2">Append-Only Ratcheting</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">Agents can write new unit tests freely, but existing correctness guarantees remain strictly protected under zero-trust rules.</p>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="max-w-6xl mx-auto w-full px-6 py-8 border-t border-slate-900 text-center text-xs text-slate-500 flex flex-col sm:flex-row justify-between items-center">
+        <p>&copy; 2026 Patchrun Labs. Open Source MIT License.</p>
+        <p class="mt-2 sm:mt-0">Built for the AI Engineering Era.</p>
+    </footer>
+
+</body>
+</html>
