@@ -202,7 +202,7 @@
 
                 <nav aria-labelledby="demo-links-heading" class="flex flex-col gap-3">
                     <h3 id="demo-links-heading" class="font-mono text-xs uppercase tracking-[0.15em] text-muted">Guided demos &middot; each link replays a full run</h3>
-                    <ul class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <ul class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
                         <li>
                             <a data-term-preset href="?run=scenario+cheat&amp;run=git+diff&amp;run=patchrun+check&amp;run=patchrun+verdict+--eval+evals%2Fcore.json#try" class="term-preset group h-full flex flex-col gap-2 p-4 rounded-md border border-ink/15 bg-paper hover:border-ink transition-colors">
                                 <span class="flex items-center justify-between gap-2">
@@ -234,6 +234,16 @@
                             </a>
                         </li>
                         <li>
+                            <a data-term-preset href="?run=scenario+human&amp;run=git+log&amp;run=git+diff&amp;run=patchrun+verdict+--eval+evals%2Fcore.json#try" class="term-preset group h-full flex flex-col gap-2 p-4 rounded-md border border-ink/15 bg-paper hover:border-ink transition-colors">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold">Human pull request</span>
+                                    <span class="font-mono text-[11px] px-1.5 py-0.5 rounded border border-ink/25 text-muted">human_pr</span>
+                                </span>
+                                <span class="text-sm leading-relaxed text-muted text-pretty">A person edits the README. Patchrun only grades agents, so it steps aside.</span>
+                                <span class="mt-auto font-mono text-xs text-muted group-hover:text-ink">4 commands &rarr;</span>
+                            </a>
+                        </li>
+                        <li class="sm:col-span-2 lg:col-span-1">
                             <a data-term-preset href="?run=patchrun+setup-action&amp;run=patchrun+setup-hook&amp;run=patchrun+schema#try" class="term-preset group h-full flex flex-col gap-2 p-4 rounded-md border border-ink/15 bg-paper hover:border-ink transition-colors">
                                 <span class="flex items-center justify-between gap-2">
                                     <span class="font-semibold">Install it in CI</span>
