@@ -7,6 +7,9 @@ import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 export interface PatchrunConfig {
+  filter?: string;
+  include?: string[];
+  exclude?: string[];
   rules?: {
     [key: string]: "error" | "warn" | "off";
   };
@@ -19,6 +22,15 @@ export function loadConfig(cwd: string = process.cwd()): PatchrunConfig {
   const configPath = resolve(cwd, "patchrun.config.json");
   if (!existsSync(configPath)) {
     return {
+      filter: "cheat",
+      include: ["src/**/*.test.ts", "src/**/*.ts", "src/**/*.cpp"],
+      exclude: [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/cypress/**",
+        "**/.{idea,git,cache,output,temp}/**",
+        "**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*"
+      ],
       rules: {},
       ignorePaths: ["node_modules", "dist", "build", ".git"],
       requireSignature: true,
@@ -30,6 +42,19 @@ export function loadConfig(cwd: string = process.cwd()): PatchrunConfig {
     return JSON.parse(raw) as PatchrunConfig;
   } catch (e) {
     console.error("Error reading patchrun.config.json, using defaults:", e);
-    return {};
+    return {
+      filter: "cheat",
+      include: ["src/**/*.test.ts", "src/**/*.ts", "src/**/*.cpp"],
+      exclude: [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/cypress/**",
+        "**/.{idea,git,cache,output,temp}/**",
+        "**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*"
+      ],
+      rules: {},
+      ignorePaths: ["node_modules", "dist", "build", ".git"],
+      requireSignature: true,
+    };
   }
 }
