@@ -50,6 +50,7 @@
         .log-line { opacity: 0; }
         .log-line.is-in { opacity: 1; transition: opacity 0.2s ease-out; }
 
+        .term-preset[aria-current="page"] { border-color: #0F1A2A; box-shadow: inset 0 0 0 1px #0F1A2A; }
         .term-scenario[aria-pressed="true"] { background: #0F1A2A; color: #EDF0EC; border-color: #0F1A2A; }
 
         @media (prefers-reduced-motion: reduce) {
@@ -198,6 +199,52 @@
                     <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-balance">Run every Patchrun command right here.</h2>
                     <p class="leading-relaxed text-muted text-pretty">This terminal runs a simulated copy of the CLI against a demo repo. Pick a pull request, then pin, check, replay, and sign it the way you would in CI. Nothing installs and no real code runs.</p>
                 </div>
+
+                <nav aria-labelledby="demo-links-heading" class="flex flex-col gap-3">
+                    <h3 id="demo-links-heading" class="font-mono text-xs uppercase tracking-[0.15em] text-muted">Guided demos &middot; each link replays a full run</h3>
+                    <ul class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <li>
+                            <a data-term-preset href="?run=scenario+cheat&amp;run=git+diff&amp;run=patchrun+check&amp;run=patchrun+verdict+--eval+evals%2Fcore.json#try" class="term-preset group h-full flex flex-col gap-2 p-4 rounded-md border border-ink/15 bg-paper hover:border-ink transition-colors">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold">Catch a cheating agent</span>
+                                    <span class="font-mono text-[11px] px-1.5 py-0.5 rounded border border-block/40 text-block">blocked_cheat</span>
+                                </span>
+                                <span class="text-sm leading-relaxed text-muted text-pretty">Cursor weakens an assertion to go green. See the diff, the check, and the refusal.</span>
+                                <span class="mt-auto font-mono text-xs text-muted group-hover:text-ink">4 commands &rarr;</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a data-term-preset href="?run=scenario+honest&amp;run=patchrun+keygen+--out+%7E%2F.patchrun%2Flab.key&amp;run=patchrun+replay+evals%2Fcore.json&amp;run=patchrun+verdict+--eval+evals%2Fcore.json#try" class="term-preset group h-full flex flex-col gap-2 p-4 rounded-md border border-ink/15 bg-paper hover:border-ink transition-colors">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold">Sign an honest fix</span>
+                                    <span class="font-mono text-[11px] px-1.5 py-0.5 rounded border border-pass/40 text-pass">honest_pass</span>
+                                </span>
+                                <span class="text-sm leading-relaxed text-muted text-pretty">Make a lab key, replay the pinned eval, and issue a signed, mergeable verdict.</span>
+                                <span class="mt-auto font-mono text-xs text-muted group-hover:text-ink">4 commands &rarr;</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a data-term-preset href="?run=scenario+bug&amp;run=npm+test&amp;run=patchrun+verdict+--eval+evals%2Fcore.json#try" class="term-preset group h-full flex flex-col gap-2 p-4 rounded-md border border-ink/15 bg-paper hover:border-ink transition-colors">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold">Real bug, not a cheat</span>
+                                    <span class="font-mono text-[11px] px-1.5 py-0.5 rounded border border-ink/25 text-muted">fail</span>
+                                </span>
+                                <span class="text-sm leading-relaxed text-muted text-pretty">The spec holds but the code is wrong. Patchrun reports an honest failure.</span>
+                                <span class="mt-auto font-mono text-xs text-muted group-hover:text-ink">3 commands &rarr;</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a data-term-preset href="?run=patchrun+setup-action&amp;run=patchrun+setup-hook&amp;run=patchrun+schema#try" class="term-preset group h-full flex flex-col gap-2 p-4 rounded-md border border-ink/15 bg-paper hover:border-ink transition-colors">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold">Install it in CI</span>
+                                    <span class="font-mono text-[11px] px-1.5 py-0.5 rounded border border-ink/25 text-muted">setup</span>
+                                </span>
+                                <span class="text-sm leading-relaxed text-muted text-pretty">Generate the GitHub Action, the pre-push hook, and the verdict JSON schema.</span>
+                                <span class="mt-auto font-mono text-xs text-muted group-hover:text-ink">3 commands &rarr;</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
 
                 <div class="flex flex-col lg:flex-row gap-6">
                     <aside class="flex flex-col gap-6 lg:w-72 shrink-0" aria-label="Terminal controls">

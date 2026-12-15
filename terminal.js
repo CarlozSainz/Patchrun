@@ -618,5 +618,10 @@
         shared.forEach((line) => run(line, { replaying: true }));
         session = shared;
         document.getElementById('try')?.scrollIntoView();
+        const sharedKey = shared.join('\n');
+        document.querySelectorAll('[data-term-preset]').forEach((link) => {
+            const preset = new URL(link.href).searchParams.getAll(SHARE_PARAM).join('\n');
+            if (preset === sharedKey) link.setAttribute('aria-current', 'page');
+        });
     }
 })();
