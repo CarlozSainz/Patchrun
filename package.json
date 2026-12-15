@@ -15,6 +15,7 @@
     "setup-action": "tsx src/cli.ts setup-action",
     "setup-hook": "tsx src/cli.ts setup-hook",
     "schema": "tsx src/cli.ts schema",
+    "test-cheat": "tsx scripts/test-live-cheat.ts",
     "dep-analyzer": "tsx src/dep-cli.ts"
   },
   "engines": {
