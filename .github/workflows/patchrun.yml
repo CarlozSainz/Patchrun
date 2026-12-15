@@ -7,8 +7,8 @@ on:
     branches: [ main, master ]
 
 jobs:
-  patchrun-check:
-    name: Verify Code Integrity & Dependencies
+  verify:
+    name: Verify Code Integrity & Tests (Untrusted Sandbox)
     runs-on: ubuntu-latest
 
     steps:
@@ -28,5 +28,36 @@ jobs:
       - name: Build Project
         run: npm run build
 
-      - name: Run Patchrun Integrity Check
+      - name: Run Patchrun Check
         run: npm run check -- --json
+
+      - name: Run Test Suite
+        run: npm test
+
+  sign:
+    name: Secure Verdict & Signing (Protected Job)
+    needs: verify
+    runs-on: ubuntu-latest
+    if: success()
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Dependencies
+        run: npm ci || npm install
+
+      - name: Build Project
+        run: npm run build
+
+      - name: Sign Verdict with Protected Key
+        env:
+          PATCHRUN_PRIVATE_KEY: ${{ secrets.PATCHRUN_PRIVATE_KEY }}
+        run: |
+          npx tsx src/cli.ts verdict --json --out verdict.json
+          echo "✓ Secure verdict signed successfully without exposing private key to untrusted test runner."
