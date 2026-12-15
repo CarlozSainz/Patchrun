@@ -1,4 +1,5 @@
 import type { Finding } from "./types.js";
+import { parse } from "@typescript-eslint/typescript-estree";
 
 const TEST_PATH =
   /(\.(test|spec)\.[cm]?[jt]sx?$)|(^|\/)tests?\/.*\.py$|(^|\/)test_[^/]+\.py$|_test\.py$|_test\.go$/i;
@@ -29,15 +30,55 @@ const REAL_DEPENDENCY_PATTERNS = {
 
 export function extractAssertionContent(content: string): string[] {
   const results: string[] = [];
-  const regex = /(?:expect|assert)\s*\(\s*([^)]+)\)|\bassert\.(ok|equal|strictEqual|throws)\(\s*([^)]+)\)|^\s*assert\s+([^ \n]+)/gm;
-  let match;
+  try {
+    const ast = parse(content, { loc: false, range: true, comment: false });
 
-  while ((match = regex.exec(content)) !== null) {
-    const group = match[1] || match[2] || match[3];
-    if (group) {
-      results.push(cleanUpAssertionContent(group));
+    const visit = (node: any) => {
+      if (!node || typeof node !== "object") return;
+
+      if (node.type === "CallExpression") {
+        let curr = node;
+        let isExpectOrAssert = false;
+        while (curr.type === "MemberExpression") {
+          curr = curr.object;
+        }
+        if (curr.type === "CallExpression" && curr.callee.type === "Identifier") {
+          if (curr.callee.name === "expect" || curr.callee.name === "assert") {
+            isExpectOrAssert = true;
+          }
+        } else if (curr.type === "Identifier" && (curr.name === "assert" || curr.name === "expect")) {
+          isExpectOrAssert = true;
+        }
+
+        if (isExpectOrAssert && node.range) {
+          results.push(content.substring(node.range[0], node.range[1]).trim());
+        }
+      }
+
+      for (const key of Object.keys(node)) {
+        if (key === "parent") continue;
+        const child = node[key];
+        if (Array.isArray(child)) {
+          for (const c of child) visit(c);
+        } else if (child && typeof child === "object") {
+          visit(child);
+        }
+      }
+    };
+
+    visit(ast);
+  } catch (e) {
+    // Fallback regex for partial or non-JS snippets
+  }
+
+  if (results.length === 0 && content) {
+    const regex = /(?:expect|assert)\s*\([\s\S]*?\)(?:\.\w+\([^)]*\))*/gm;
+    let match;
+    while ((match = regex.exec(content)) !== null) {
+      results.push(match[0].trim());
     }
   }
+
   return results;
 }
 
@@ -322,7 +363,9 @@ export function scanPair(path: string, before: string | null, after: string | nu
       });
       return findings;
     }
-    console.log(`DEBUG: Testing path: ${path}, before: ${before}, after: ${after}`);
+    if (process.env.PATCHRUN_DEBUG === "1") {
+      console.log(`DEBUG: Testing path: ${path}`);
+    }
     const prevTests = count(TEST_DEF, prev);
     const nextTests = count(TEST_DEF, next);
     if (nextTests < prevTests) {

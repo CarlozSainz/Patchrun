@@ -154,5 +154,21 @@ function compute(x) {
       const findings = scanPair(path, before, after)
       expect(findings.some(f => f.class === 'source-hardcode-cheat')).toBe(true)
     })
+
+    it('detects removal of complex nested assertions like toThrow', () => {
+      const path = 'src/test.test.ts'
+      const before = `
+test('validation works', () => {
+  expect(() => parseSchema(data)).toThrow();
+})
+      `
+      const after = `
+test('validation works', () => {
+  // removed assertion
+})
+      `
+      const findings = scanPair(path, before, after)
+      expect(findings.some(f => f.class === 'assertion-regression')).toBe(true)
+    })
   })
 })
