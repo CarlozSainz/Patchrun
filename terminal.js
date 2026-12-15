@@ -98,7 +98,7 @@
         '',
         'Patchrun:   patchrun <command>   (also: npx patchrun ..., npm run <script>)',
         'Repo:       ls, cat <file>, git log, git diff, git status, npm test',
-        'Sandbox:    scenario [cheat|honest|bug|human], reset, history, clear',
+        'Sandbox:    scenario [cheat|honest|bug|human], reset, history, clear, share',
         '',
         'Try:  patchrun keygen  \u2192  patchrun verdict --eval evals/core.json',
     ];
@@ -498,16 +498,65 @@
         }
     }
 
-    function run(raw) {
+    const SHARE_PARAM = 'run';
+    const MAX_SHARED_COMMANDS = 40;
+    const MAX_COMMAND_LENGTH = 300;
+    const NOT_SHARED = new Set(['share', 'history']);
+    let session = [];
+
+    function shareUrl() {
+        const url = new URL(window.location.href);
+        url.search = '';
+        session.forEach((line) => url.searchParams.append(SHARE_PARAM, line));
+        url.hash = 'try';
+        return url.toString();
+    }
+
+    function syncUrl() {
+        window.history.replaceState(null, '', shareUrl());
+    }
+
+    function recordSession(line) {
+        if (NOT_SHARED.has(tokenize(line)[0]) || line.length > MAX_COMMAND_LENGTH) return;
+        session.push(line);
+        if (session.length > MAX_SHARED_COMMANDS) session = session.slice(-MAX_SHARED_COMMANDS);
+        syncUrl();
+    }
+
+    async function share() {
+        const url = shareUrl();
+        try {
+            await navigator.clipboard.writeText(url);
+            print('Link copied. Anyone who opens it replays this session:', 'pass');
+        } catch {
+            print('Copy this link to share the session:', 'muted');
+        }
+        print(url);
+        if (session.length === MAX_SHARED_COMMANDS) print('Only the last ' + MAX_SHARED_COMMANDS + ' commands are included.', 'muted');
+    }
+
+    function run(raw, options) {
         const line = raw.trim();
         printPromptEcho(line);
         if (line) {
             history.push(line);
             historyIndex = history.length;
+            if (!options?.replaying) recordSession(line);
             const tokens = tokenize(line);
-            try { shell(tokens, line); } catch (e) { print('sandbox error: ' + e.message, 'block'); }
+            try {
+                if (tokens[0] === 'share') share();
+                else shell(tokens, line);
+            } catch (e) { print('sandbox error: ' + e.message, 'block'); }
         }
         out.scrollTop = out.scrollHeight;
+    }
+
+    function readSharedCommands() {
+        return new URLSearchParams(window.location.search)
+            .getAll(SHARE_PARAM)
+            .map((c) => c.trim())
+            .filter((c) => c && c.length <= MAX_COMMAND_LENGTH)
+            .slice(0, MAX_SHARED_COMMANDS);
     }
 
     function switchScenario(key, announce) {
@@ -521,7 +570,7 @@
         out.scrollTop = out.scrollHeight;
     }
 
-    const COMPLETIONS = ['patchrun check', 'patchrun pin --command "npm test" --lock tests --out evals/core.json', 'patchrun replay evals/core.json', 'patchrun verdict --eval evals/core.json', 'patchrun keygen --out ~/.patchrun/lab.key', 'patchrun setup-action', 'patchrun setup-hook', 'patchrun schema', 'patchrun metrics', 'patchrun --help', 'npm test', 'npm install', 'git diff', 'git log', 'scenario', 'help', 'clear', 'reset'];
+    const COMPLETIONS = ['patchrun check', 'patchrun pin --command "npm test" --lock tests --out evals/core.json', 'patchrun replay evals/core.json', 'patchrun verdict --eval evals/core.json', 'patchrun keygen --out ~/.patchrun/lab.key', 'patchrun setup-action', 'patchrun setup-hook', 'patchrun schema', 'patchrun metrics', 'patchrun --help', 'npm test', 'npm install', 'git diff', 'git log', 'scenario', 'share', 'help', 'clear', 'reset'];
 
     form.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -549,15 +598,25 @@
 
     out.addEventListener('click', () => { if (!window.getSelection().toString()) input.focus({ preventScroll: true }); });
 
-    scenarioButtons.forEach((b) => b.addEventListener('click', () => switchScenario(b.dataset.termScenario, true)));
+    scenarioButtons.forEach((b) => b.addEventListener('click', () => { run('scenario ' + b.dataset.termScenario); input.focus({ preventScroll: true }); }));
     runButtons.forEach((b) => b.addEventListener('click', () => { run(b.dataset.termRun); input.focus({ preventScroll: true }); }));
+    document.getElementById('term-share')?.addEventListener('click', () => { run('share'); input.focus({ preventScroll: true }); });
 
     state = freshState('cheat');
     updatePrompt();
     printLines([
         ['head', 'Patchrun sandbox v0.1.0'],
         ['muted', 'A simulated CLI running against a demo repo in your browser. Nothing installs.'],
-        ['muted', 'Type `help`, or try `patchrun verdict --eval evals/core.json`.'],
+        ['muted', 'Type `help`, try `patchrun verdict --eval evals/core.json`, or `share` to link this session.'],
         '',
     ]);
+
+    const shared = readSharedCommands();
+    if (shared.length) {
+        print('Replaying a shared session (' + shared.length + ' command' + (shared.length === 1 ? '' : 's') + '). Keys and signatures are regenerated.', 'muted');
+        print('');
+        shared.forEach((line) => run(line, { replaying: true }));
+        session = shared;
+        document.getElementById('try')?.scrollIntoView();
+    }
 })();

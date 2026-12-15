@@ -238,7 +238,10 @@
                                 <span class="w-2.5 h-2.5 rounded-full bg-paper/20"></span>
                                 <span class="w-2.5 h-2.5 rounded-full bg-paper/20"></span>
                             </div>
-                            <p class="font-mono text-xs text-paper/50 truncate">patchrun sandbox &middot; demo-repo</p>
+                            <div class="flex items-center gap-3 min-w-0">
+                                <p class="font-mono text-xs text-paper/50 truncate">patchrun sandbox &middot; demo-repo</p>
+                                <button type="button" id="term-share" class="shrink-0 font-mono text-xs px-2.5 py-1 rounded bg-paper/10 hover:bg-paper/20 transition-colors">Share session</button>
+                            </div>
                         </div>
                         <div id="term-output" role="log" aria-live="polite" aria-label="Terminal output" class="font-mono text-[13px] leading-6 px-4 pt-4 h-[26rem] overflow-y-auto"></div>
                         <form id="term-form" class="flex items-center gap-2 px-4 py-3 border-t border-paper/10 font-mono text-[13px]">
