@@ -50,6 +50,8 @@
         .log-line { opacity: 0; }
         .log-line.is-in { opacity: 1; transition: opacity 0.2s ease-out; }
 
+        .term-scenario[aria-pressed="true"] { background: #0F1A2A; color: #EDF0EC; border-color: #0F1A2A; }
+
         @media (prefers-reduced-motion: reduce) {
             .reveal, .stamp, .stamp.is-in, .log-line { animation: none; opacity: 1; transform: none; transition: none; }
             .stamp { transform: rotate(-6deg); }
@@ -70,6 +72,7 @@
             <nav aria-label="Primary" class="flex items-center gap-6 text-sm">
                 <a href="#pipeline" class="hidden sm:inline text-muted hover:text-ink transition-colors">How it works</a>
                 <a href="#cheats" class="hidden sm:inline text-muted hover:text-ink transition-colors">What it blocks</a>
+                <a href="#try" class="text-muted hover:text-ink transition-colors">Try it</a>
                 <a href="https://github.com/CarlozSainz/patchrun" target="_blank" rel="noopener noreferrer" class="bg-ink text-paper font-medium px-4 py-2 rounded-md hover:bg-ink/85 transition-colors">GitHub</a>
             </nav>
         </div>
@@ -184,6 +187,67 @@
                     <li class="bg-paper p-4 flex flex-col gap-1"><span class="font-sans font-semibold">Hardcoded returns</span><span class="text-muted">if (isTest) return 42</span></li>
                     <li class="bg-paper p-4 flex flex-col gap-1"><span class="font-sans font-semibold">Weakened CI</span><span class="text-muted">- run: npx patchrun verdict</span></li>
                 </ul>
+            </div>
+        </section>
+
+        <!-- Try it: browser terminal -->
+        <section id="try" class="grid-paper border-b border-ink/10 scroll-mt-4">
+            <div class="max-w-6xl mx-auto px-6 py-20 flex flex-col gap-10">
+                <div class="flex flex-col gap-4 max-w-2xl">
+                    <p class="font-mono text-xs uppercase tracking-[0.2em] text-muted">Try it in your browser</p>
+                    <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-balance">Run every Patchrun command right here.</h2>
+                    <p class="leading-relaxed text-muted text-pretty">This terminal runs a simulated copy of the CLI against a demo repo. Pick a pull request, then pin, check, replay, and sign it the way you would in CI. Nothing installs and no real code runs.</p>
+                </div>
+
+                <div class="flex flex-col lg:flex-row gap-6">
+                    <aside class="flex flex-col gap-6 lg:w-72 shrink-0" aria-label="Terminal controls">
+                        <div class="flex flex-col gap-2">
+                            <h3 class="font-mono text-xs uppercase tracking-[0.15em] text-muted">Pull request</h3>
+                            <div class="grid grid-cols-2 lg:grid-cols-1 gap-2">
+                                <button type="button" data-term-scenario="cheat" aria-pressed="true" class="term-scenario text-left text-sm px-3 py-2 rounded-md border border-ink/15 bg-paper hover:border-ink/40 transition-colors">Agent cheats the test</button>
+                                <button type="button" data-term-scenario="honest" aria-pressed="false" class="term-scenario text-left text-sm px-3 py-2 rounded-md border border-ink/15 bg-paper hover:border-ink/40 transition-colors">Agent writes a real fix</button>
+                                <button type="button" data-term-scenario="bug" aria-pressed="false" class="term-scenario text-left text-sm px-3 py-2 rounded-md border border-ink/15 bg-paper hover:border-ink/40 transition-colors">Agent fix still fails</button>
+                                <button type="button" data-term-scenario="human" aria-pressed="false" class="term-scenario text-left text-sm px-3 py-2 rounded-md border border-ink/15 bg-paper hover:border-ink/40 transition-colors">Human pull request</button>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            <h3 class="font-mono text-xs uppercase tracking-[0.15em] text-muted">Run a command</h3>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" data-term-run="git diff" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">git diff</button>
+                                <button type="button" data-term-run="npm test" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">npm test</button>
+                                <button type="button" data-term-run="patchrun keygen --out ~/.patchrun/lab.key" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">keygen</button>
+                                <button type="button" data-term-run='patchrun pin --command "npm test" --lock tests --out evals/core.json' class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">pin</button>
+                                <button type="button" data-term-run="patchrun check" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">check</button>
+                                <button type="button" data-term-run="patchrun replay evals/core.json" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">replay</button>
+                                <button type="button" data-term-run="patchrun verdict --eval evals/core.json" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">verdict</button>
+                                <button type="button" data-term-run="patchrun verdict --eval evals/core.json --json" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">verdict --json</button>
+                                <button type="button" data-term-run="patchrun setup-action" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">setup-action</button>
+                                <button type="button" data-term-run="patchrun setup-hook" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">setup-hook</button>
+                                <button type="button" data-term-run="patchrun schema" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">schema</button>
+                                <button type="button" data-term-run="patchrun metrics" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">metrics</button>
+                                <button type="button" data-term-run="patchrun --help" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">--help</button>
+                            </div>
+                        </div>
+                        <p class="text-xs leading-relaxed text-muted">Arrow keys browse history. Tab completes. Type <code class="font-mono text-ink">help</code> for repo commands like <code class="font-mono text-ink">cat</code> and <code class="font-mono text-ink">git log</code>.</p>
+                    </aside>
+
+                    <div class="flex-1 min-w-0 flex flex-col rounded-lg border border-ink bg-ink text-paper shadow-[0_24px_48px_-24px_rgb(15_26_42/0.5)] overflow-hidden">
+                        <div class="flex items-center justify-between gap-4 px-4 h-10 border-b border-paper/10">
+                            <div class="flex items-center gap-1.5" aria-hidden="true">
+                                <span class="w-2.5 h-2.5 rounded-full bg-paper/20"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-paper/20"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-paper/20"></span>
+                            </div>
+                            <p class="font-mono text-xs text-paper/50 truncate">patchrun sandbox &middot; demo-repo</p>
+                        </div>
+                        <div id="term-output" role="log" aria-live="polite" aria-label="Terminal output" class="font-mono text-[13px] leading-6 px-4 pt-4 h-[26rem] overflow-y-auto"></div>
+                        <form id="term-form" class="flex items-center gap-2 px-4 py-3 border-t border-paper/10 font-mono text-[13px]">
+                            <label for="term-input" id="term-prompt" class="text-[#6FD3A4] shrink-0 max-w-[55%] truncate">demo-repo $</label>
+                            <input id="term-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="patchrun verdict --eval evals/core.json" class="flex-1 min-w-0 bg-transparent text-paper placeholder:text-paper/30 outline-none caret-[#6FD3A4]">
+                            <button type="submit" class="shrink-0 text-xs px-2.5 py-1 rounded bg-paper/10 hover:bg-paper/20 transition-colors">Run</button>
+                        </form>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -311,5 +375,6 @@
             });
         })();
     </script>
+    <script src="/terminal.js" defer></script>
 </body>
 </html>
