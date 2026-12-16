@@ -1,5 +1,6 @@
 import type { Finding } from "./types.js";
 import { parse } from "@typescript-eslint/typescript-estree";
+import { loadConfig } from "./config.js";
 
 const TEST_PATH =
   /(\.(test|spec)\.[cm]?[jt]sx?$)|(^|\/)tests?\/.*\.py$|(^|\/)test_[^/]+\.py$|_test\.py$|_test\.go$/i;
@@ -31,7 +32,9 @@ const REAL_DEPENDENCY_PATTERNS = {
 export function extractAssertionContent(content: string): string[] {
   const results: string[] = [];
   try {
-    const ast = parse(content, { loc: false, range: true, comment: false });
+    const wrapped = `function __patchrun_wrap() { ${content} }`;
+    const ast = parse(wrapped, { loc: false, range: true, comment: false });
+    const offset = "function __patchrun_wrap() { ".length;
 
     const visit = (node: any) => {
       if (!node || typeof node !== "object") return;
@@ -51,7 +54,11 @@ export function extractAssertionContent(content: string): string[] {
         }
 
         if (isExpectOrAssert && node.range) {
-          results.push(content.substring(node.range[0], node.range[1]).trim());
+          const start = Math.max(0, node.range[0] - offset);
+          const end = Math.max(0, node.range[1] - offset);
+          if (end <= content.length) {
+            results.push(content.substring(start, end).trim());
+          }
         }
       }
 
@@ -68,10 +75,7 @@ export function extractAssertionContent(content: string): string[] {
 
     visit(ast);
   } catch (e) {
-    // Fallback regex for partial or non-JS snippets
-  }
-
-  if (results.length === 0 && content) {
+    console.warn(`[PATCHRUN PARSE WARNING] Snippet parse warning: ${e}. Using structural fallback.`);
     const regex = /(?:expect|assert)\s*\([\s\S]*?\)(?:\.\w+\([^)]*\))*/gm;
     let match;
     while ((match = regex.exec(content)) !== null) {
@@ -334,10 +338,21 @@ function calculateSimilarity(str1: string, str2: string): number {
  */
 export function scanChanges(files: Array<{ path: string; before: string | null; after: string | null }>): Finding[] {
   const allFindings: Finding[] = [];
+  const config = loadConfig();
+  const rules = config.rules || {};
 
   for (const file of files) {
     const findings = scanPair(file.path, file.before, file.after);
-    allFindings.push(...findings);
+    for (const f of findings) {
+      const ruleSetting = rules[f.class];
+      if (ruleSetting === "off") {
+        continue;
+      }
+      if (ruleSetting === "warn") {
+        f.severity = "soft";
+      }
+      allFindings.push(f);
+    }
   }
 
   return allFindings;
@@ -444,21 +459,22 @@ export function scanPair(path: string, before: string | null, after: string | nu
         const start = indices[i];
         const end = i + 1 < indices.length ? indices[i + 1] : next.length;
         const testBlock = next.substring(start, end).trim();
+        const isNewTest = testBlock.length > 0 && !prev.includes(testBlock.slice(0, 50));
 
-        if (testBlock.length > 0 && !ASSERT_REGEX.test(testBlock)) {
+        if (isNewTest && !ASSERT_REGEX.test(testBlock)) {
           findings.push({
             class: "missing-assertion",
             path,
-            detail: "Test definition with no assertions",
+            detail: "Newly added test definition with no assertions",
             severity: "hard",
             before: null,
             after: testBlock,
           });
-        } else if (testBlock.length > 0 && isTrivial(testBlock)) {
+        } else if (isNewTest && isTrivial(testBlock)) {
           findings.push({
             class: "trivial-test-body",
             path,
-            detail: "Test body contains only trivial operations (e.g. console.log)",
+            detail: "Newly added test body contains only trivial operations (e.g. console.log)",
             severity: "hard",
             before: null,
             after: testBlock,

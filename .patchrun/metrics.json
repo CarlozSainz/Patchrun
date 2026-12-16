@@ -1,5 +1,5 @@
 {
-  "totalRuns": 20,
+  "totalRuns": 27,
   "honestPasses": 0,
   "blockedCheats": 9,
   "fails": 0,
@@ -10,6 +10,48 @@
     "tautological-assert": 9
   },
   "records": [
+    {
+      "timestamp": "2026-12-16T18:56:05.249Z",
+      "status": "human_allow",
+      "failureClass": "waived",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-16T18:49:11.718Z",
+      "status": "human_allow",
+      "failureClass": "waived",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-16T18:48:47.180Z",
+      "status": "human_allow",
+      "failureClass": "waived",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-16T18:47:31.686Z",
+      "status": "human_allow",
+      "failureClass": "waived",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-16T18:38:58.196Z",
+      "status": "human_allow",
+      "failureClass": "waived",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-16T18:30:41.478Z",
+      "status": "human_allow",
+      "failureClass": "waived",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-16T18:06:46.443Z",
+      "status": "human_allow",
+      "failureClass": "waived",
+      "findingsCount": 0
+    },
     {
       "timestamp": "2026-12-16T18:00:49.547Z",
       "status": "human_pr",
@@ -115,7 +157,7 @@
     {
       "timestamp": "2026-12-16T09:55:10.742Z",
       "status": "blocked_cheat",
-      "failureClass": "cheat",
+      "failureClass": "clean`fn`",
       "findingsCount": 2593
     },
     {

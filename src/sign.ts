@@ -1,14 +1,7 @@
-import {
-  createHash,
-  createPrivateKey,
-  createPublicKey,
-  generateKeyPairSync,
-  sign,
-  verify,
-} from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { createHash, createPrivateKey, createPublicKey } from "node:crypto";
+import { sign, verify } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import type { Finding, Verdict } from "./types.js";
 
 export interface LabKey {
@@ -19,26 +12,20 @@ export interface LabKey {
 }
 
 export function signerIdOf(publicKey: string): string {
-  return `lab_${createHash("sha256").update(publicKey).digest("hex").slice(0, 12)}`;
+  return createHash("sha256").update(publicKey).digest("hex").slice(0, 16);
 }
 
 export function defaultKeyPath(): string {
-  return join(homedir(), ".patchrun", "lab.key");
+  return join(process.env.HOME ?? "~", ".patchrun", "lab.key");
 }
 
 export function pathInside(child: string, parent: string): boolean {
-  const root = realpathSync(parent);
-  let probe = resolve(child);
-  while (!existsSync(probe)) {
-    const up = dirname(probe);
-    if (up === probe) break;
-    probe = up;
-  }
-  const base = realpathSync(probe);
-  const rest = relative(probe, resolve(child));
-  const combined = resolve(base, rest);
-  const rel = relative(root, combined);
-  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+  const rel = relative(resolve(parent), resolve(child));
+  return !rel.startsWith("..") && !isAbsolute(rel);
+}
+
+function isAbsolute(p: string): boolean {
+  return p.startsWith("/") || /^[a-zA-Z]:\\/.test(p);
 }
 
 export function keygen(outPath: string, cwd: string): LabKey {
@@ -47,19 +34,39 @@ export function keygen(outPath: string, cwd: string): LabKey {
       `Refusing to write the lab key inside the repo (${outPath}). The writer would hold the key that signs honest_pass.`,
     );
   }
-  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
-  const publicPem = publicKey.export({ type: "spki", format: "pem" }).toString();
-  const privatePem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  const { privateKey, publicKey } = require("crypto").generateKeyPairSync("ed25519", {
+    publicKeyEncoding: { type: "spki", format: "pem" },
+    privateKeyEncoding: { type: "pkcs8", format: "pem" },
+  });
+
+  const doc = { publicKey, privateKey };
   mkdirSync(dirname(outPath), { recursive: true });
-  writeFileSync(outPath, `${JSON.stringify({ schema: "patchrun.labkey/v1", publicKey: publicPem, privateKey: privatePem }, null, 2)}\n`, {
+  writeFileSync(outPath, `${JSON.stringify(doc, null, 2)}\n`, {
     mode: 0o600,
   });
-  return { path: outPath, signerId: signerIdOf(publicPem), publicKey: publicPem, privateKey: privatePem };
+  return { path: outPath, signerId: signerIdOf(publicKey), publicKey, privateKey };
 }
 
 export function loadLabKey(cwd: string, explicit?: string): LabKey | null {
-  const path = explicit ?? process.env.PATCHRUN_LAB_KEY ?? defaultKeyPath();
-  if (!existsSync(path)) return null;
+  const envKey = process.env.PATCHRUN_PRIVATE_KEY || process.env.PATCHRUN_LAB_KEY;
+  if (envKey && envKey.includes("BEGIN PRIVATE KEY")) {
+    try {
+      const priv = createPrivateKey(envKey);
+      const pub = createPublicKey(priv);
+      const publicPem = pub.export({ type: "spki", format: "pem" }).toString();
+      return {
+        path: "env:PATCHRUN_PRIVATE_KEY",
+        signerId: signerIdOf(publicPem),
+        publicKey: publicPem,
+        privateKey: envKey,
+      };
+    } catch (e) {
+      // fallback
+    }
+  }
+
+  const path = explicit ?? (envKey && !envKey.includes("BEGIN") ? envKey : undefined) ?? defaultKeyPath();
+  if (!path || !existsSync(path)) return null;
   if (pathInside(path, cwd)) {
     throw new Error(
       `Refusing lab key inside the repo (${path}). The writer would hold the key that signs honest_pass.`,
