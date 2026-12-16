@@ -56,9 +56,11 @@ runs:
     - name: Write Lab Key
       if: inputs.lab_key != ''
       shell: bash
+      env:
+        LAB_KEY_SECRET: ${{ inputs.lab_key }}
       run: |
         mkdir -p ~/.patchrun
-        echo "${{ inputs.lab_key }}" > ~/.patchrun/lab.key
+        echo "$LAB_KEY_SECRET" > ~/.patchrun/lab.key
         chmod 600 ~/.patchrun/lab.key
 
     - name: Run Patchrun Check
