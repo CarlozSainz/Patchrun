@@ -10,6 +10,8 @@ jobs:
   verify:
     name: Verify Code Integrity & Tests (Untrusted Sandbox)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout Repository
@@ -53,6 +55,8 @@ jobs:
     name: Secure Verdict & Signing (Zero-Trust Isolated Job)
     needs: verify
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     if: success()
 
     steps:
