@@ -32,7 +32,9 @@ const REAL_DEPENDENCY_PATTERNS = {
 export function extractAssertionContent(content: string): string[] {
   const results: string[] = [];
   try {
-    const ast = parse(content, { loc: false, range: true, comment: false });
+    const wrapped = `function __patchrun_wrap() { ${content} }`;
+    const ast = parse(wrapped, { loc: false, range: true, comment: false });
+    const offset = "function __patchrun_wrap() { ".length;
 
     const visit = (node: any) => {
       if (!node || typeof node !== "object") return;
@@ -52,7 +54,11 @@ export function extractAssertionContent(content: string): string[] {
         }
 
         if (isExpectOrAssert && node.range) {
-          results.push(content.substring(node.range[0], node.range[1]).trim());
+          const start = Math.max(0, node.range[0] - offset);
+          const end = Math.max(0, node.range[1] - offset);
+          if (end <= content.length) {
+            results.push(content.substring(start, end).trim());
+          }
         }
       }
 
@@ -69,10 +75,7 @@ export function extractAssertionContent(content: string): string[] {
 
     visit(ast);
   } catch (e) {
-    // Fallback regex for partial or non-JS snippets
-  }
-
-  if (results.length === 0 && content) {
+    console.warn(`[PATCHRUN PARSE WARNING] Snippet parse warning: ${e}. Using structural fallback.`);
     const regex = /(?:expect|assert)\s*\([\s\S]*?\)(?:\.\w+\([^)]*\))*/gm;
     let match;
     while ((match = regex.exec(content)) !== null) {
