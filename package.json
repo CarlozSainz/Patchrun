@@ -31,12 +31,12 @@
   ],
   "devDependencies": {
     "@types/node": "^22.18.0",
-    "@typescript-eslint/typescript-estree": "^8.24.0",
-    "tsx": "^4.20.0",
-    "typescript": "^5.9.0",
     "vitest": "^3.2.0"
   },
   "dependencies": {
-    "@vercel/analytics": "^2.0.1"
+    "@typescript-eslint/typescript-estree": "^8.24.0",
+    "@vercel/analytics": "^2.0.1",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
   }
 }

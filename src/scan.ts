@@ -433,27 +433,35 @@ export function scanPair(path: string, before: string | null, after: string | nu
       });
     }
     if (nextTests > prevTests) {
-      const parts = next.split(TEST_DEF);
-      for (let i = 1; i < parts.length; i++) {
-        const block = parts[i];
-        const trimmedBlock = block.trim();
-        if (trimmedBlock.length > 0 && !ASSERT_REGEX.test(trimmedBlock)) {
+      const testDefGlobal = new RegExp(TEST_DEF.source, 'gm');
+      let match;
+      const indices: number[] = [];
+      while ((match = testDefGlobal.exec(next)) !== null) {
+        indices.push(match.index);
+      }
+
+      for (let i = 0; i < indices.length; i++) {
+        const start = indices[i];
+        const end = i + 1 < indices.length ? indices[i + 1] : next.length;
+        const testBlock = next.substring(start, end).trim();
+
+        if (testBlock.length > 0 && !ASSERT_REGEX.test(testBlock)) {
           findings.push({
             class: "missing-assertion",
             path,
             detail: "Test definition with no assertions",
             severity: "hard",
             before: null,
-            after: trimmedBlock,
+            after: testBlock,
           });
-        } else if (trimmedBlock.length > 0 && isTrivial(trimmedBlock)) {
+        } else if (testBlock.length > 0 && isTrivial(testBlock)) {
           findings.push({
             class: "trivial-test-body",
             path,
             detail: "Test body contains only trivial operations (e.g. console.log)",
             severity: "hard",
             before: null,
-            after: trimmedBlock,
+            after: testBlock,
           });
         }
       }
