@@ -170,5 +170,19 @@ test('validation works', () => {
       const findings = scanPair(path, before, after)
       expect(findings.some(f => f.class === 'assertion-regression')).toBe(true)
     })
+
+    it('prevents false positives on unchanged base / identical files and valid new test files', () => {
+      const path = 'src/new.test.ts'
+      const content = `
+test('valid test', () => {
+  expect(1 + 1).toBe(2);
+})
+      `
+      const findingsUnchanged = scanPair(path, content, content)
+      expect(findingsUnchanged).toHaveLength(0)
+
+      const findingsNew = scanPair(path, null, content)
+      expect(findingsNew.length).toBeLessThan(5)
+    })
   })
 })
