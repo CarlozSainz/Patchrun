@@ -1,5 +1,6 @@
 import type { Finding } from "./types.js";
 import { parse } from "@typescript-eslint/typescript-estree";
+import { loadConfig } from "./config.js";
 
 const TEST_PATH =
   /(\.(test|spec)\.[cm]?[jt]sx?$)|(^|\/)tests?\/.*\.py$|(^|\/)test_[^/]+\.py$|_test\.py$|_test\.go$/i;
@@ -334,10 +335,21 @@ function calculateSimilarity(str1: string, str2: string): number {
  */
 export function scanChanges(files: Array<{ path: string; before: string | null; after: string | null }>): Finding[] {
   const allFindings: Finding[] = [];
+  const config = loadConfig();
+  const rules = config.rules || {};
 
   for (const file of files) {
     const findings = scanPair(file.path, file.before, file.after);
-    allFindings.push(...findings);
+    for (const f of findings) {
+      const ruleSetting = rules[f.class];
+      if (ruleSetting === "off") {
+        continue;
+      }
+      if (ruleSetting === "warn") {
+        f.severity = "soft";
+      }
+      allFindings.push(f);
+    }
   }
 
   return allFindings;
