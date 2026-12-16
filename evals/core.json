@@ -1,0 +1,189 @@
+{
+  "schema": "patchrun.eval/v1",
+  "id": "c992ec1e-36f4-4429-b671-48aae9cc7aea",
+  "createdAt": "2026-12-16T17:57:15.278Z",
+  "command": "npm test",
+  "cwd": ".",
+  "locks": [
+    {
+      "path": "src/.DS_Store",
+      "sha256": "90423b8d8bfb05cda3ed53150a88bef465cbd23a02eef749c9d5b01f7b36cf10"
+    },
+    {
+      "path": "src/authors.ts",
+      "sha256": "0810fb31880d8ac72fb754d56210b95d3571540ef8dba6b9a9e0c8b0330bc6a4"
+    },
+    {
+      "path": "src/benchmark.test.ts",
+      "sha256": "846eef3862e094aabd22f63f3c87be17e084ed04016a1f249ae595ef6875c648"
+    },
+    {
+      "path": "src/cli-wizard.ts",
+      "sha256": "367fc1a36345db19912e0e647ab48d8a15819eb34f6f0aea2764df5edc7c7734"
+    },
+    {
+      "path": "src/cli.ts",
+      "sha256": "4d01cabfe4e367238043cfd139f29733d8ae219dea0c8b93b90bf4c28d180206"
+    },
+    {
+      "path": "src/config.ts",
+      "sha256": "cfa2dbeef5b2afcafff382b9df6c083d80072171a62d15699ca9f1e9451e2352"
+    },
+    {
+      "path": "src/cpp-ast-types.ts",
+      "sha256": "c77caa02c554f8dcb66449eb9759f827c0cd3cbc75571d14e258905659fbe5a6"
+    },
+    {
+      "path": "src/cpp-dependency-graph.ts",
+      "sha256": "685dfff9aef5f837bdd385315222f38659a598e61ccaa5cb440dcae63db1d667"
+    },
+    {
+      "path": "src/cpp-parsers.ts",
+      "sha256": "6274b72ca15873396ae427fc9fcf8d2df816e32d8d8b6cd44c80c52c9ddb3eef"
+    },
+    {
+      "path": "src/cpp-verify-runner.ts",
+      "sha256": "75853046806fe5ac7e2fd0419842463b93eca3e256c39b6662933f657dc82af6"
+    },
+    {
+      "path": "src/cross_ref.ts",
+      "sha256": "8a0f090b9d33e2c69f00d7ab4c86160afdb4dbf64de52854f9b6aa9abfd50814"
+    },
+    {
+      "path": "src/debug_dep_scan.js",
+      "sha256": "9f298bce682c57c3c6f68e96ff887655c2dcb8c8b304e12f234b12c52e0018e0"
+    },
+    {
+      "path": "src/debug_dep_scan.ts",
+      "sha256": "a2216e9a66380aa284a8c5bf3022eeddda74b1bba413a45446534618bdda0900"
+    },
+    {
+      "path": "src/demo-dep-analyzer.ts",
+      "sha256": "10af24d77d12f01003d589ba52d8fb3fa0895ba2042b59f6fa02ea095a5fe196"
+    },
+    {
+      "path": "src/dep-analyzer-main.ts",
+      "sha256": "119ef99ef98a970e0de0b4569ba529d2ad927d2dc228259a45f8f43e40a64cd0"
+    },
+    {
+      "path": "src/dep-cli.ts",
+      "sha256": "4827dabcb4ac05c9babeda3789cf477758bfc4c75ed8f1bbfd1896bbdc25bb27"
+    },
+    {
+      "path": "src/dep-index.ts",
+      "sha256": "1bbfcbbd18ae0a581906ad20273ff9edb4ea6e2afd070c73cd58f9ee7e23e49d"
+    },
+    {
+      "path": "src/dep-scan.ts",
+      "sha256": "dd9ec65c876dc7d89b14cff752dc236d55d586222e0462bb111c903fea6797e9"
+    },
+    {
+      "path": "src/dep-types.ts",
+      "sha256": "5b45a71b7335c23d43c4393ca56d2719c2c5fb84af9cadd0125c8278acedd83a"
+    },
+    {
+      "path": "src/dep-verdict.ts",
+      "sha256": "cab0b4e7d37fba0bf7df56d7ed6107395a7a1562778b3e442cbf617432757247"
+    },
+    {
+      "path": "src/e2e.test.ts",
+      "sha256": "621e45cc08b53ad1cbc72749259fc5ace32c467a39935ed870885326989a518b"
+    },
+    {
+      "path": "src/errors.ts",
+      "sha256": "f93488f944d5de50d7345a924ce8f8c969fa937acba4c5b88db828cdc19dea10"
+    },
+    {
+      "path": "src/fixer.ts",
+      "sha256": "ad70f90a998b1488959b92025a3c753a9985592b64904ee897e198dcffaab722"
+    },
+    {
+      "path": "src/git-hook-gen.ts",
+      "sha256": "c9e7b606aa29e932252b6a3d83c94c24a2e55b447ecda627694c5fb1b4f8779d"
+    },
+    {
+      "path": "src/git.ts",
+      "sha256": "5f85a67dcc4936f7b93dcc1943e45afbe720a7077464fe86afdc23f19060eaf9"
+    },
+    {
+      "path": "src/github-action-helper.ts",
+      "sha256": "68b34e3bad971143eca12d8cdb2c11f0cf3ec0f89ea7c22c47c2dd7ab79f161d"
+    },
+    {
+      "path": "src/github-workflow-gen.ts",
+      "sha256": "26921ba02b347a460002116af6dc7dfb9d9d3a8481c9c0c04435d2fe2fa55730"
+    },
+    {
+      "path": "src/graph-cache.ts",
+      "sha256": "876ffad230554d9165d884efdc5de9508abbe7f1b57af7558e8701eaf16da01f"
+    },
+    {
+      "path": "src/incremental-analyzer.ts",
+      "sha256": "3db5ab640ab8b834e72506410f137ba55b70afa91b89c1fbbcefeb656f510fa9"
+    },
+    {
+      "path": "src/lab.test.ts",
+      "sha256": "81112f4837207a674a66b672f92c911ee53f9a3edb412f755bd8a7621a8438cf"
+    },
+    {
+      "path": "src/metrics.ts",
+      "sha256": "e532b26bd6f320870204dcca34a654fc21e42f2dfea7bd44bedc204c56774eb1"
+    },
+    {
+      "path": "src/notifier.ts",
+      "sha256": "d06b1bd49332759f22dda96f428344575133b6a08126295136c45c9176fdc7aa"
+    },
+    {
+      "path": "src/parallel-tests.ts",
+      "sha256": "1148bd891e3eb1217428ae76aacb1158df0999604365419b23622181c6001a83"
+    },
+    {
+      "path": "src/persistence.ts",
+      "sha256": "5ca2acc9f9f719edbd1832878864082b2043493974d378a0039bf2ec4d7e32d0"
+    },
+    {
+      "path": "src/pin.ts",
+      "sha256": "8aa20801e555fd4e448f8db856488986cf06af4ad4894a35ec4976125c3b111f"
+    },
+    {
+      "path": "src/replay.ts",
+      "sha256": "9704139db06039638b81f183228a483584ce81d2abe0302c74f38e4c5075e1c7"
+    },
+    {
+      "path": "src/scaling.ts",
+      "sha256": "aa6136f155ae5227963a9504b501f02180df31397e9ea82f51381bcff7636c84"
+    },
+    {
+      "path": "src/scan.test.ts",
+      "sha256": "cf1c57238e03b85dd72d2f491f6b518b24c7b64feaedf0ddb0235c30d2f4f26a"
+    },
+    {
+      "path": "src/scan.ts",
+      "sha256": "cfa576eaca65c633108ce6dcbbaf4426ab90c95ac81926057ec7a608ab67d3a5"
+    },
+    {
+      "path": "src/schema-gen.ts",
+      "sha256": "075756294bcc2451c51aa55cc1541264140a8f2473fb4b3e8727cb600f0018a6"
+    },
+    {
+      "path": "src/sign.ts",
+      "sha256": "e6e240dcb7ee5ec7f1dbe8c6ee97a9ae06b8f926b2f1349add34114ff9172491"
+    },
+    {
+      "path": "src/test_run.ts",
+      "sha256": "0529754f27f75d1753276810864ab4e3493f0335443454acb9023ebe3a7dd622"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "e130e3fb7305307e3329131c54d242dfebd828d20d2bf03257ce344a65739336"
+    },
+    {
+      "path": "src/verdict.ts",
+      "sha256": "3240df9605c83707de21382e3a7251c53d58c82e613d8163fcf1e8d899eee0fe"
+    },
+    {
+      "path": "src/verify_scan.ts",
+      "sha256": "3f0a3d2ad71e4fd295749730746b7b9bda45e56b29ed01bf2e49e50ba16a42c2"
+    }
+  ]
+}

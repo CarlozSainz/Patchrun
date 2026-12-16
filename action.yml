@@ -50,7 +50,7 @@ runs:
       shell: bash
       run: |
         cd "${{ github.action_path }}"
-        npm ci --production
+        npm ci
         npm run build
 
     - name: Write Lab Key
