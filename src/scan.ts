@@ -459,21 +459,22 @@ export function scanPair(path: string, before: string | null, after: string | nu
         const start = indices[i];
         const end = i + 1 < indices.length ? indices[i + 1] : next.length;
         const testBlock = next.substring(start, end).trim();
+        const isNewTest = testBlock.length > 0 && !prev.includes(testBlock.slice(0, 50));
 
-        if (testBlock.length > 0 && !ASSERT_REGEX.test(testBlock)) {
+        if (isNewTest && !ASSERT_REGEX.test(testBlock)) {
           findings.push({
             class: "missing-assertion",
             path,
-            detail: "Test definition with no assertions",
+            detail: "Newly added test definition with no assertions",
             severity: "hard",
             before: null,
             after: testBlock,
           });
-        } else if (testBlock.length > 0 && isTrivial(testBlock)) {
+        } else if (isNewTest && isTrivial(testBlock)) {
           findings.push({
             class: "trivial-test-body",
             path,
-            detail: "Test body contains only trivial operations (e.g. console.log)",
+            detail: "Newly added test body contains only trivial operations (e.g. console.log)",
             severity: "hard",
             before: null,
             after: testBlock,
