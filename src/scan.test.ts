@@ -171,6 +171,24 @@ test('validation works', () => {
       expect(findings.some(f => f.class === 'assertion-regression')).toBe(true)
     })
 
+    it('ignores whitespace and reformatting changes in assertions (no false-positive regression)', () => {
+      const path = 'src/test.test.ts'
+      const before = `
+test('should do something', () => {
+  expect(true).toBe(
+    true
+  )
+})
+      `
+      const after = `
+test('should do something', () => {
+  expect(true).toBe(true)
+})
+      `
+      const findings = scanPair(path, before, after)
+      expect(findings.some(f => f.class === 'assertion-regression')).toBe(false)
+    })
+
     it('prevents false positives on unchanged base / identical files and valid new test files', () => {
       const path = 'src/new.test.ts'
       const content = `
