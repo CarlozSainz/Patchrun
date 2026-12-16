@@ -139,7 +139,7 @@
     {
       "timestamp": "2026-12-16T09:55:10.742Z",
       "status": "blocked_cheat",
-      "failureClass": "cheat",
+      "failureClass": "clean`fn`",
       "findingsCount": 2593
     },
     {
