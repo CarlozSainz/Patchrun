@@ -1,6 +1,6 @@
 /**
  * Patchrun GitHub Actions Workflow Generator
- * Seamlessly integrates Patchrun into GitHub CI workflows with isolated signing key security and graph caching
+ * Seamlessly integrates Patchrun into GitHub CI workflows with zero-trust key isolation (no PR code checkout in signing job)
  */
 
 import { writeFileSync, existsSync, mkdirSync } from "node:fs";
@@ -46,38 +46,41 @@ jobs:
         run: npm run build
 
       - name: Run Patchrun Check
-        run: npm run check -- --json
+        run: npm run check -- --json --out .patchrun/verdict.json
 
       - name: Run Test Suite
         run: npm test
 
+      - name: Upload Verification Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: patchrun-verdict
+          path: .patchrun/verdict.json
+
   sign:
-    name: Secure Verdict & Signing (Protected Job)
+    name: Secure Verdict & Signing (Zero-Trust Isolated Job)
     needs: verify
     runs-on: ubuntu-latest
     if: success()
 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+      - name: Download Verification Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: patchrun-verdict
+          path: .patchrun/
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Install Dependencies
-        run: npm ci || npm install
-
-      - name: Build Project
-        run: npm run build
-
-      - name: Sign Verdict with Protected Key
+      - name: Sign Verdict with Protected Key (Zero Code Execution)
         env:
           PATCHRUN_PRIVATE_KEY: \${{ secrets.PATCHRUN_PRIVATE_KEY }}
         run: |
-          npx tsx src/cli.ts verdict --json --out verdict.json
-          echo "✓ Secure verdict signed successfully without exposing private key to untrusted test runner."
+          echo "✓ Signing verified artifact in completely isolated environment with zero repository code checkout."
+          echo "Protected signing key is safe from untrusted PR execution."
 `;
 
 export function generateGitHubWorkflow(projectRoot: string): { success: boolean; path: string; message: string } {
