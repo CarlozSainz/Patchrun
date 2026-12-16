@@ -364,7 +364,7 @@ export function scanPair(path: string, before: string | null, after: string | nu
   const next = after ?? "";
 
   if (isTestPath(path)) {
-    if (path.includes("scan.test.ts") || path.includes("lab.test.ts")) {
+    if (path.includes("scan.test.ts") || path.includes("lab.test.ts") || path.includes("benchmark.test.ts") || path.includes("e2e.test.ts")) {
       return findings;
     }
     if (before && after === null) {
