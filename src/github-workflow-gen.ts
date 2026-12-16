@@ -25,6 +25,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Fetch Main Branch
+        run: git fetch origin main || true
+
       - name: Set up Node.js
         uses: actions/setup-node@3de7098263574134729ae5ff989f256f71177a00
         with:
