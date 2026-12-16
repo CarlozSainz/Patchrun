@@ -42,8 +42,8 @@ jobs:
       - name: Build Project
         run: npm run build
 
-      - name: Run Patchrun Check
-        run: npm run check -- --json --out .patchrun/verdict.json
+      - name: Run Patchrun Verdict & Generate Artifact
+        run: npx tsx src/cli.ts verdict --eval evals/core.json --json --out .patchrun/verdict.json
 
       - name: Run Test Suite
         run: npm test
