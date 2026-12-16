@@ -1,6 +1,6 @@
 /**
  * Patchrun GitHub Actions Workflow Generator
- * Seamlessly integrates Patchrun into GitHub CI workflows with isolated signing key security
+ * Seamlessly integrates Patchrun into GitHub CI workflows with isolated signing key security and graph caching
  */
 
 import { writeFileSync, existsSync, mkdirSync } from "node:fs";
@@ -29,6 +29,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      - name: Cache Patchrun Dependency Graph
+        uses: actions/cache@v4
+        with:
+          path: .patchrun/cache
+          key: patchrun-graph-\${{ github.ref }}-\${{ github.sha }}
+          restore-keys: |
+            patchrun-graph-\${{ github.ref }}-
+            patchrun-graph-
 
       - name: Install Dependencies
         run: npm ci || npm install
