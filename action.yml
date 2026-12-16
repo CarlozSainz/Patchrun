@@ -87,8 +87,8 @@ runs:
 
         VERDICT_PATH="${{ github.workspace }}/patchrun-verdict.json"
 
-        # Run verdict command
-        node dist/cli.js verdict $BASE_ARG $EVAL_ARG $KEY_ARG --json > "$VERDICT_PATH" || EXIT_CODE=$?
+        # Run verdict command with consumer workspace directory for key isolation
+        node dist/cli.js verdict $BASE_ARG $EVAL_ARG $KEY_ARG --dir "${{ github.workspace }}" --json > "$VERDICT_PATH" || EXIT_CODE=$?
 
         # Parse verdict
         STATUS=$(jq -r '.status' "$VERDICT_PATH")
