@@ -23,12 +23,12 @@ jobs:
         run: git fetch origin main || true
 
       - name: Set up Node.js
-        uses: actions/setup-node@3de7098263574134729ae5ff989f256f71177a00
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '20'
 
       - name: Cache Patchrun Dependency Graph
-        uses: actions/cache@d4323d42104b2144839340504d70230f40d34236
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: .patchrun/cache
           key: patchrun-graph-${{ github.ref }}-${{ github.sha }}
@@ -49,7 +49,7 @@ jobs:
         run: npm test
 
       - name: Upload Verification Artifact
-        uses: actions/upload-artifact@65462800fd460344b1074b8162501016c9047214
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: patchrun-verdict
           path: .patchrun/verdict.json
@@ -70,7 +70,7 @@ jobs:
           path: .patchrun/
 
       - name: Set up Node.js
-        uses: actions/setup-node@3de7098263574134729ae5ff989f256f71177a00
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '20'
 
