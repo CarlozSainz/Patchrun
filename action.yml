@@ -12,7 +12,7 @@ inputs:
   eval:
     description: Optional pinned eval JSON to replay
     required: false
-    default: ""
+    default: "evals/core.json"
   lab_key:
     description: The Patchrun lab key (ed25519 private key as GitHub Secret)
     required: false
@@ -76,8 +76,11 @@ runs:
         fi
 
         EVAL_ARG=""
-        if [ -n "$PATCHRUN_EVAL" ]; then
-          EVAL_ARG="--eval $PATCHRUN_EVAL"
+        EVAL_PATH="${PATCHRUN_EVAL:-evals/core.json}"
+        if [ -f "${{ github.workspace }}/$EVAL_PATH" ]; then
+          EVAL_ARG="--eval ${{ github.workspace }}/$EVAL_PATH"
+        elif [ -f "$EVAL_PATH" ]; then
+          EVAL_ARG="--eval $EVAL_PATH"
         fi
 
         KEY_ARG=""
