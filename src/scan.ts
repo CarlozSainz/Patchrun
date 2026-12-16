@@ -433,8 +433,9 @@ export function scanPair(path: string, before: string | null, after: string | nu
       });
     }
     if (nextTests > prevTests) {
-      const nextTestBlocks = next.split(TEST_DEF)[1];
-      for (const block of nextTestBlocks) {
+      const parts = next.split(TEST_DEF);
+      for (let i = 1; i < parts.length; i++) {
+        const block = parts[i];
         const trimmedBlock = block.trim();
         if (trimmedBlock.length > 0 && !ASSERT_REGEX.test(trimmedBlock)) {
           findings.push({
