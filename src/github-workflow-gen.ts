@@ -1,6 +1,6 @@
 /**
  * Patchrun GitHub Actions Workflow Generator
- * Seamlessly integrates Patchrun into GitHub CI workflows with zero-trust key isolation (no PR code checkout in signing job)
+ * Seamlessly integrates Patchrun into GitHub CI workflows with immutable action SHAs and zero-trust key isolation
  */
 
 import { writeFileSync, existsSync, mkdirSync } from "node:fs";
@@ -21,17 +21,17 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@3de7098263574134729ae5ff989f256f71177a00
         with:
           node-version: '20'
 
       - name: Cache Patchrun Dependency Graph
-        uses: actions/cache@v4
+        uses: actions/cache@d4323d42104b2144839340504d70230f40d34236
         with:
           path: .patchrun/cache
           key: patchrun-graph-\${{ github.ref }}-\${{ github.sha }}
@@ -40,7 +40,7 @@ jobs:
             patchrun-graph-
 
       - name: Install Dependencies
-        run: npm ci || npm install
+        run: npm ci
 
       - name: Build Project
         run: npm run build
@@ -52,7 +52,7 @@ jobs:
         run: npm test
 
       - name: Upload Verification Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@65462800fd460344b1074b8162501016c9047214
         with:
           name: patchrun-verdict
           path: .patchrun/verdict.json
@@ -65,13 +65,13 @@ jobs:
 
     steps:
       - name: Download Verification Artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@fa9ad615ec58948749842a7407093b501ea9345a
         with:
           name: patchrun-verdict
           path: .patchrun/
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@3de7098263574134729ae5ff989f256f71177a00
         with:
           node-version: '20'
 
