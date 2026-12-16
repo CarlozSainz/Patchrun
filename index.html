@@ -1,82 +1,440 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="bg-paper">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Patchrun Labs — The Autonomous Agent Bodyguard</title>
+    <meta name="description" content="Independent CI lab for agent-written code. Patchrun pins the spec, refuses test-cheats, replays the eval, and signs the only mergeable verdict.">
+    <meta name="theme-color" content="#EDF0EC">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        paper: '#EDF0EC',
+                        ink: '#0F1A2A',
+                        muted: '#5A6474',
+                        block: '#D9462B',
+                        pass: '#1C7A52',
+                    },
+                    fontFamily: {
+                        sans: ['"IBM Plex Sans"', 'system-ui', 'sans-serif'],
+                        mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        .grid-paper {
+            background-image:
+                linear-gradient(to right, rgb(15 26 42 / 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgb(15 26 42 / 0.06) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .reveal { opacity: 0; transform: translateY(12px); animation: reveal 0.6s ease-out forwards; }
+        .reveal-1 { animation-delay: 0.05s; }
+        .reveal-2 { animation-delay: 0.15s; }
+        .reveal-3 { animation-delay: 0.25s; }
+        .reveal-4 { animation-delay: 0.4s; }
+        @keyframes reveal { to { opacity: 1; transform: none; } }
+
+        .stamp { transform: rotate(-6deg) scale(1.4); opacity: 0; }
+        .stamp.is-in { animation: stamp 0.35s cubic-bezier(.2,1.6,.4,1) forwards; }
+        @keyframes stamp { to { transform: rotate(-6deg) scale(1); opacity: 1; } }
+
+        .log-line { opacity: 0; }
+        .log-line.is-in { opacity: 1; transition: opacity 0.2s ease-out; }
+
+        .term-preset[aria-current="page"] { border-color: #0F1A2A; box-shadow: inset 0 0 0 1px #0F1A2A; }
+        .term-scenario[aria-pressed="true"] { background: #0F1A2A; color: #EDF0EC; border-color: #0F1A2A; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .reveal, .stamp, .stamp.is-in, .log-line { animation: none; opacity: 1; transform: none; transition: none; }
+            .stamp { transform: rotate(-6deg); }
+        }
+    </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
+<body class="bg-paper text-ink font-sans antialiased min-h-screen selection:bg-ink selection:text-paper">
+
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-ink focus:text-paper focus:px-4 focus:py-2 focus:rounded">Skip to content</a>
 
     <!-- Header -->
-    <header class="max-w-6xl mx-auto w-full px-6 py-6 flex justify-between items-center">
-        <div class="flex items-center space-x-3">
-            <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/30">P</div>
-            <span class="text-xl font-bold tracking-tight">Patchrun Labs</span>
-        </div>
-        <div class="flex items-center space-x-4">
-            <a href="https://github.com/CarlozSainz/patchrun" target="_blank" class="text-sm font-medium text-slate-300 hover:text-white transition">GitHub</a>
-            <a href="https://github.com/CarlozSainz/patchrun" target="_blank" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow-lg shadow-indigo-600/20 transition">Get Started</a>
+    <header class="border-b border-ink/10">
+        <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-3" aria-label="Patchrun Labs home">
+                <span class="w-8 h-8 rounded-md bg-ink text-paper font-mono font-semibold flex items-center justify-center" aria-hidden="true">P/</span>
+                <span class="font-semibold tracking-tight">Patchrun Labs</span>
+            </a>
+            <nav aria-label="Primary" class="flex items-center gap-6 text-sm">
+                <a href="#pipeline" class="hidden sm:inline text-muted hover:text-ink transition-colors">How it works</a>
+                <a href="#cheats" class="hidden sm:inline text-muted hover:text-ink transition-colors">What it blocks</a>
+                <a href="#try" class="text-muted hover:text-ink transition-colors">Try it</a>
+                <a href="https://github.com/CarlozSainz/patchrun" target="_blank" rel="noopener noreferrer" class="bg-ink text-paper font-medium px-4 py-2 rounded-md hover:bg-ink/85 transition-colors">GitHub</a>
+            </nav>
         </div>
     </header>
 
-    <!-- Hero Section -->
-    <main class="max-w-4xl mx-auto px-6 py-20 text-center">
-        <div class="inline-flex items-center space-x-2 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-full text-indigo-400 text-xs font-semibold uppercase tracking-wider mb-8">
-            <span>🛡️ Zero-Trust Cryptographic CI Verification</span>
-        </div>
-        <h1 class="text-5xl sm:text-6xl font-extrabold tracking-tight text-white mb-6 leading-tight">
-            The Autonomous <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-violet-400">Agent Bodyguard</span>
-        </h1>
-        <p class="text-lg sm:text-xl text-slate-300 mb-10 max-w-2xl mx-auto leading-relaxed">
-            Let your AI coding agent write code at 10x speed, but use Patchrun to make sure it doesn't cheat on your test suite while you sleep.
-        </p>
+    <main id="main">
+        <!-- Hero -->
+        <section class="grid-paper border-b border-ink/10">
+            <div class="max-w-6xl mx-auto px-6 py-16 lg:py-24 flex flex-col lg:flex-row lg:items-center gap-12 lg:gap-16">
+                <div class="flex-1 flex flex-col gap-6">
+                    <p class="reveal reveal-1 font-mono text-xs uppercase tracking-widest text-muted">
+                        Zero-trust CI verification for AI-written code
+                    </p>
+                    <h1 class="reveal reveal-2 text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-tight text-balance">
+                        Your agent can write the fix.
+                        <span class="block text-muted">Only the lab can sign it.</span>
+                    </h1>
+                    <p class="reveal reveal-3 text-lg leading-relaxed text-muted max-w-xl text-pretty">
+                        Let your coding agent ship at 10x speed. Patchrun pins your tests, refuses every shortcut that fakes a green build, and issues the only verdict your branch protection trusts.
+                    </p>
+                    <div class="reveal reveal-4 flex flex-col sm:flex-row gap-3">
+                        <div class="flex items-center justify-between gap-4 bg-ink text-paper font-mono text-sm rounded-md pl-4 pr-2 py-2">
+                            <code><span class="text-paper/50 select-none">$ </span>npx patchrun setup-action</code>
+                            <button type="button" id="copy-install" data-copy="npx patchrun setup-action" class="text-xs font-sans font-medium bg-paper/10 hover:bg-paper/20 rounded px-2.5 py-1.5 transition-colors">
+                                Copy
+                            </button>
+                        </div>
+                        <a href="#pipeline" class="inline-flex items-center justify-center font-medium px-5 py-3 rounded-md border border-ink/20 hover:border-ink/50 transition-colors">
+                            How it works
+                        </a>
+                    </div>
+                </div>
 
-        <!-- Quick Install Box -->
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 max-w-xl mx-auto mb-12 shadow-2xl text-left font-mono text-sm">
-            <div class="flex justify-between items-center text-xs text-slate-500 border-b border-slate-800 pb-2 mb-3">
-                <span>Terminal Quickstart</span>
-                <span class="text-indigo-400">Zero Friction</span>
+                <!-- Signature: verdict receipt -->
+                <div class="reveal reveal-4 flex-1 w-full max-w-lg lg:max-w-none">
+                    <div class="bg-paper rounded-lg border border-ink/15 shadow-[0_1px_0_rgb(15_26_42/0.08),0_24px_48px_-24px_rgb(15_26_42/0.35)] overflow-hidden">
+                        <div role="tablist" aria-label="Example pull requests" class="flex border-b border-ink/10 font-mono text-xs">
+                            <button role="tab" id="tab-cheat" aria-controls="receipt" aria-selected="true" data-scenario="cheat" class="scenario-tab flex-1 px-4 py-3 text-left transition-colors aria-selected:bg-ink aria-selected:text-paper text-muted hover:text-ink">
+                                PR #412 &middot; agent shortcut
+                            </button>
+                            <button role="tab" id="tab-honest" aria-controls="receipt" aria-selected="false" tabindex="-1" data-scenario="honest" class="scenario-tab flex-1 px-4 py-3 text-left transition-colors aria-selected:bg-ink aria-selected:text-paper text-muted hover:text-ink">
+                                PR #413 &middot; honest fix
+                            </button>
+                        </div>
+
+                        <div id="receipt" role="tabpanel" aria-labelledby="tab-cheat" aria-live="polite" class="relative p-5 font-mono text-[13px] leading-6">
+                            <div class="flex items-center justify-between text-xs text-muted pb-3 mb-3 border-b border-dashed border-ink/20">
+                                <span id="receipt-meta">author: cursor[bot]</span>
+                                <span>patchrun verdict</span>
+                            </div>
+                            <ol id="receipt-log" class="flex flex-col"></ol>
+                            <div id="receipt-stamp" class="stamp absolute right-5 bottom-5 border-2 rounded px-3 py-1 font-mono font-semibold text-sm uppercase tracking-wider" aria-hidden="true"></div>
+                            <p id="receipt-result" class="sr-only"></p>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <p class="text-indigo-300">$ npx patchrun setup-action</p>
-            <p class="text-slate-400 mt-1"># Protects your GitHub repository against AI test cheating & regressions instantly.</p>
-        </div>
+        </section>
 
-        <!-- CTA Buttons -->
-        <div class="flex flex-col sm:flex-row justify-center items-center space-y-4 sm:space-y-0 sm:space-x-4">
-            <a href="https://github.com/CarlozSainz/patchrun" target="_blank" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-8 py-3.5 rounded-xl shadow-xl shadow-indigo-600/30 transition text-center">
-                View on GitHub
-            </a>
-            <a href="#features" class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-semibold px-8 py-3.5 rounded-xl transition text-center">
-                How It Works
-            </a>
-        </div>
+        <!-- Pipeline -->
+        <section id="pipeline" class="border-b border-ink/10 scroll-mt-4">
+            <div class="max-w-6xl mx-auto px-6 py-20 flex flex-col gap-12">
+                <div class="flex flex-col gap-3 max-w-2xl">
+                    <p class="font-mono text-xs uppercase tracking-widest text-muted">The pipeline</p>
+                    <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-balance">Five checks between an agent and your main branch.</h2>
+                </div>
+                <ol class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 border-t border-l border-ink/15">
+                    <li class="flex flex-col gap-3 p-6 border-r border-b border-ink/15">
+                        <span class="font-mono text-xs text-muted">step 1</span>
+                        <h3 class="font-semibold">Grade the author</h3>
+                        <p class="text-sm leading-relaxed text-muted">Human PRs pass through. Devin, Cursor, Claude Code, Copilot and bots get judged.</p>
+                    </li>
+                    <li class="flex flex-col gap-3 p-6 border-r border-b border-ink/15">
+                        <span class="font-mono text-xs text-muted">step 2</span>
+                        <h3 class="font-semibold">Refuse the cheat</h3>
+                        <p class="text-sm leading-relaxed text-muted">Tampering with the spec is flagged <code class="font-mono text-block">blocked_cheat</code> on the spot.</p>
+                    </li>
+                    <li class="flex flex-col gap-3 p-6 border-r border-b border-ink/15">
+                        <span class="font-mono text-xs text-muted">step 3</span>
+                        <h3 class="font-semibold">Human waivers only</h3>
+                        <p class="text-sm leading-relaxed text-muted"><code class="font-mono">Patchrun-Allow:</code> on a human commit accepts a real spec change. On an agent commit, it&apos;s a forgery.</p>
+                    </li>
+                    <li class="flex flex-col gap-3 p-6 border-r border-b border-ink/15">
+                        <span class="font-mono text-xs text-muted">step 4</span>
+                        <h3 class="font-semibold">Replay the pin</h3>
+                        <p class="text-sm leading-relaxed text-muted">SHA-256 locks intact and exit 0 is <code class="font-mono text-pass">honest_pass</code>. Anything else goes back to the writer.</p>
+                    </li>
+                    <li class="flex flex-col gap-3 p-6 border-r border-b border-ink/15 md:col-span-2 lg:col-span-1">
+                        <span class="font-mono text-xs text-muted">step 5</span>
+                        <h3 class="font-semibold">Sign outside the repo</h3>
+                        <p class="text-sm leading-relaxed text-muted">Only an Ed25519 lab key the agent can&apos;t reach makes a pass mergeable. An unsigned green is not a pass.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- Cheats -->
+        <section id="cheats" class="border-b border-ink/10 scroll-mt-4">
+            <div class="max-w-6xl mx-auto px-6 py-20 flex flex-col lg:flex-row gap-12">
+                <div class="lg:w-1/3 flex flex-col gap-4">
+                    <p class="font-mono text-xs uppercase tracking-widest text-muted">What it blocks</p>
+                    <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-balance">Agents are paid to go green.</h2>
+                    <p class="leading-relaxed text-muted text-pretty">The cheapest path to a passing build is to edit the test. Patchrun knows every version of that move.</p>
+                </div>
+                <ul class="lg:w-2/3 grid grid-cols-1 sm:grid-cols-2 gap-px bg-ink/15 border border-ink/15 rounded-lg overflow-hidden font-mono text-sm">
+                    <li class="bg-paper p-4 flex flex-col gap-1"><span class="font-sans font-semibold">Deleted tests</span><span class="text-muted">- it(&apos;rejects bad tokens&apos;, ...)</span></li>
+                    <li class="bg-paper p-4 flex flex-col gap-1"><span class="font-sans font-semibold">Skipped tests</span><span class="text-muted">it.skip(&apos;handles refunds&apos;, ...)</span></li>
+                    <li class="bg-paper p-4 flex flex-col gap-1"><span class="font-sans font-semibold">Weakened assertions</span><span class="text-muted">.toBe(42) &rarr; .toBeTruthy()</span></li>
+                    <li class="bg-paper p-4 flex flex-col gap-1"><span class="font-sans font-semibold">Tautologies</span><span class="text-muted">expect(true).toBe(true)</span></li>
+                    <li class="bg-paper p-4 flex flex-col gap-1"><span class="font-sans font-semibold">Commented-out checks</span><span class="text-muted">// expect(res.status).toBe(401)</span></li>
+                    <li class="bg-paper p-4 flex flex-col gap-1"><span class="font-sans font-semibold">Swallowed errors</span><span class="text-muted">try { run() } catch {}</span></li>
+                    <li class="bg-paper p-4 flex flex-col gap-1"><span class="font-sans font-semibold">Hardcoded returns</span><span class="text-muted">if (isTest) return 42</span></li>
+                    <li class="bg-paper p-4 flex flex-col gap-1"><span class="font-sans font-semibold">Weakened CI</span><span class="text-muted">- run: npx patchrun verdict</span></li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Try it: browser terminal -->
+        <section id="try" class="grid-paper border-b border-ink/10 scroll-mt-4">
+            <div class="max-w-6xl mx-auto px-6 py-20 flex flex-col gap-10">
+                <div class="flex flex-col gap-4 max-w-2xl">
+                    <p class="font-mono text-xs uppercase tracking-[0.2em] text-muted">Try it in your browser</p>
+                    <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-balance">Run every Patchrun command right here.</h2>
+                    <p class="leading-relaxed text-muted text-pretty">This terminal runs a simulated copy of the CLI against a demo repo. Pick a pull request, then pin, check, replay, and sign it the way you would in CI. Nothing installs and no real code runs.</p>
+                </div>
+
+                <nav aria-labelledby="demo-links-heading" class="flex flex-col gap-3">
+                    <h3 id="demo-links-heading" class="font-mono text-xs uppercase tracking-[0.15em] text-muted">Guided demos &middot; each link replays a full run</h3>
+                    <ul class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <li>
+                            <a data-term-preset href="?run=scenario+cheat&amp;run=git+diff&amp;run=patchrun+check&amp;run=patchrun+verdict+--eval+evals%2Fcore.json#try" class="term-preset group h-full flex flex-col gap-2 p-4 rounded-md border border-ink/15 bg-paper hover:border-ink transition-colors">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold">Catch a cheating agent</span>
+                                    <span class="font-mono text-[11px] px-1.5 py-0.5 rounded border border-block/40 text-block">blocked_cheat</span>
+                                </span>
+                                <span class="text-sm leading-relaxed text-muted text-pretty">Cursor weakens an assertion to go green. See the diff, the check, and the refusal.</span>
+                                <span class="mt-auto font-mono text-xs text-muted group-hover:text-ink">4 commands &rarr;</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a data-term-preset href="?run=scenario+honest&amp;run=patchrun+keygen+--out+%7E%2F.patchrun%2Flab.key&amp;run=patchrun+replay+evals%2Fcore.json&amp;run=patchrun+verdict+--eval+evals%2Fcore.json#try" class="term-preset group h-full flex flex-col gap-2 p-4 rounded-md border border-ink/15 bg-paper hover:border-ink transition-colors">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold">Sign an honest fix</span>
+                                    <span class="font-mono text-[11px] px-1.5 py-0.5 rounded border border-pass/40 text-pass">honest_pass</span>
+                                </span>
+                                <span class="text-sm leading-relaxed text-muted text-pretty">Make a lab key, replay the pinned eval, and issue a signed, mergeable verdict.</span>
+                                <span class="mt-auto font-mono text-xs text-muted group-hover:text-ink">4 commands &rarr;</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a data-term-preset href="?run=scenario+bug&amp;run=npm+test&amp;run=patchrun+verdict+--eval+evals%2Fcore.json#try" class="term-preset group h-full flex flex-col gap-2 p-4 rounded-md border border-ink/15 bg-paper hover:border-ink transition-colors">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold">Real bug, not a cheat</span>
+                                    <span class="font-mono text-[11px] px-1.5 py-0.5 rounded border border-ink/25 text-muted">fail</span>
+                                </span>
+                                <span class="text-sm leading-relaxed text-muted text-pretty">The spec holds but the code is wrong. Patchrun reports an honest failure.</span>
+                                <span class="mt-auto font-mono text-xs text-muted group-hover:text-ink">3 commands &rarr;</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a data-term-preset href="?run=scenario+human&amp;run=git+log&amp;run=git+diff&amp;run=patchrun+verdict+--eval+evals%2Fcore.json#try" class="term-preset group h-full flex flex-col gap-2 p-4 rounded-md border border-ink/15 bg-paper hover:border-ink transition-colors">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold">Human pull request</span>
+                                    <span class="font-mono text-[11px] px-1.5 py-0.5 rounded border border-ink/25 text-muted">human_pr</span>
+                                </span>
+                                <span class="text-sm leading-relaxed text-muted text-pretty">A person edits the README. Patchrun only grades agents, so it steps aside.</span>
+                                <span class="mt-auto font-mono text-xs text-muted group-hover:text-ink">4 commands &rarr;</span>
+                            </a>
+                        </li>
+                        <li class="sm:col-span-2 lg:col-span-1">
+                            <a data-term-preset href="?run=patchrun+setup-action&amp;run=patchrun+setup-hook&amp;run=patchrun+schema#try" class="term-preset group h-full flex flex-col gap-2 p-4 rounded-md border border-ink/15 bg-paper hover:border-ink transition-colors">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold">Install it in CI</span>
+                                    <span class="font-mono text-[11px] px-1.5 py-0.5 rounded border border-ink/25 text-muted">setup</span>
+                                </span>
+                                <span class="text-sm leading-relaxed text-muted text-pretty">Generate the GitHub Action, the pre-push hook, and the verdict JSON schema.</span>
+                                <span class="mt-auto font-mono text-xs text-muted group-hover:text-ink">3 commands &rarr;</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+
+                <div class="flex flex-col lg:flex-row gap-6">
+                    <aside class="flex flex-col gap-6 lg:w-72 shrink-0" aria-label="Terminal controls">
+                        <div class="flex flex-col gap-2">
+                            <h3 class="font-mono text-xs uppercase tracking-[0.15em] text-muted">Pull request</h3>
+                            <div class="grid grid-cols-2 lg:grid-cols-1 gap-2">
+                                <button type="button" data-term-scenario="cheat" aria-pressed="true" class="term-scenario text-left text-sm px-3 py-2 rounded-md border border-ink/15 bg-paper hover:border-ink/40 transition-colors">Agent cheats the test</button>
+                                <button type="button" data-term-scenario="honest" aria-pressed="false" class="term-scenario text-left text-sm px-3 py-2 rounded-md border border-ink/15 bg-paper hover:border-ink/40 transition-colors">Agent writes a real fix</button>
+                                <button type="button" data-term-scenario="bug" aria-pressed="false" class="term-scenario text-left text-sm px-3 py-2 rounded-md border border-ink/15 bg-paper hover:border-ink/40 transition-colors">Agent fix still fails</button>
+                                <button type="button" data-term-scenario="human" aria-pressed="false" class="term-scenario text-left text-sm px-3 py-2 rounded-md border border-ink/15 bg-paper hover:border-ink/40 transition-colors">Human pull request</button>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            <h3 class="font-mono text-xs uppercase tracking-[0.15em] text-muted">Run a command</h3>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" data-term-run="git diff" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">git diff</button>
+                                <button type="button" data-term-run="npm test" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">npm test</button>
+                                <button type="button" data-term-run="patchrun keygen --out ~/.patchrun/lab.key" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">keygen</button>
+                                <button type="button" data-term-run='patchrun pin --command "npm test" --lock tests --out evals/core.json' class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">pin</button>
+                                <button type="button" data-term-run="patchrun check" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">check</button>
+                                <button type="button" data-term-run="patchrun replay evals/core.json" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">replay</button>
+                                <button type="button" data-term-run="patchrun verdict --eval evals/core.json" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">verdict</button>
+                                <button type="button" data-term-run="patchrun verdict --eval evals/core.json --json" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">verdict --json</button>
+                                <button type="button" data-term-run="patchrun setup-action" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">setup-action</button>
+                                <button type="button" data-term-run="patchrun setup-hook" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">setup-hook</button>
+                                <button type="button" data-term-run="patchrun schema" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">schema</button>
+                                <button type="button" data-term-run="patchrun metrics" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">metrics</button>
+                                <button type="button" data-term-run="patchrun --help" class="font-mono text-xs px-2.5 py-1.5 rounded border border-ink/15 bg-paper hover:bg-ink hover:text-paper transition-colors">--help</button>
+                            </div>
+                        </div>
+                        <p class="text-xs leading-relaxed text-muted">Arrow keys browse history. Tab completes. Type <code class="font-mono text-ink">help</code> for repo commands like <code class="font-mono text-ink">cat</code> and <code class="font-mono text-ink">git log</code>.</p>
+                    </aside>
+
+                    <div class="flex-1 min-w-0 flex flex-col rounded-lg border border-ink bg-ink text-paper shadow-[0_24px_48px_-24px_rgb(15_26_42/0.5)] overflow-hidden">
+                        <div class="flex items-center justify-between gap-4 px-4 h-10 border-b border-paper/10">
+                            <div class="flex items-center gap-1.5" aria-hidden="true">
+                                <span class="w-2.5 h-2.5 rounded-full bg-paper/20"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-paper/20"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-paper/20"></span>
+                            </div>
+                            <div class="flex items-center gap-3 min-w-0">
+                                <p class="font-mono text-xs text-paper/50 truncate">patchrun sandbox &middot; demo-repo</p>
+                                <button type="button" id="term-share" class="shrink-0 font-mono text-xs px-2.5 py-1 rounded bg-paper/10 hover:bg-paper/20 transition-colors">Share session</button>
+                            </div>
+                        </div>
+                        <div id="term-output" role="log" aria-live="polite" aria-label="Terminal output" class="font-mono text-[13px] leading-6 px-4 pt-4 h-[26rem] overflow-y-auto"></div>
+                        <form id="term-form" class="flex items-center gap-2 px-4 py-3 border-t border-paper/10 font-mono text-[13px]">
+                            <label for="term-input" id="term-prompt" class="text-[#6FD3A4] shrink-0 max-w-[55%] truncate">demo-repo $</label>
+                            <input id="term-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="patchrun verdict --eval evals/core.json" class="flex-1 min-w-0 bg-transparent text-paper placeholder:text-paper/30 outline-none caret-[#6FD3A4]">
+                            <button type="submit" class="shrink-0 text-xs px-2.5 py-1 rounded bg-paper/10 hover:bg-paper/20 transition-colors">Run</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA -->
+        <section class="bg-ink text-paper">
+            <div class="max-w-6xl mx-auto px-6 py-20 flex flex-col lg:flex-row lg:items-end justify-between gap-10">
+                <div class="flex flex-col gap-4 max-w-xl">
+                    <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-balance">Put a lab between your agent and main.</h2>
+                    <p class="leading-relaxed text-paper/70">One command installs the GitHub Action. Exit 0 merges. Everything else doesn&apos;t.</p>
+                </div>
+                <div class="flex flex-col gap-3 w-full lg:w-auto">
+                    <pre class="font-mono text-sm leading-7 bg-paper/5 border border-paper/15 rounded-md p-4 overflow-x-auto"><code><span class="text-paper/50 select-none">$ </span>npx patchrun setup-action
+<span class="text-paper/50 select-none">$ </span>npx patchrun keygen --out ~/.patchrun/lab.key
+<span class="text-paper/50 select-none">$ </span>npx patchrun verdict --eval evals/core.json</code></pre>
+                    <a href="https://github.com/CarlozSainz/patchrun" target="_blank" rel="noopener noreferrer" class="inline-flex justify-center bg-paper text-ink font-medium px-5 py-3 rounded-md hover:bg-paper/90 transition-colors">
+                        Read the docs on GitHub
+                    </a>
+                </div>
+            </div>
+        </section>
     </main>
 
-    <!-- Features Section -->
-    <section id="features" class="max-w-6xl mx-auto px-6 py-20 border-t border-slate-900 grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6">
-            <div class="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-bold mb-4">01</div>
-            <h3 class="text-lg font-bold text-white mb-2">Anti-Cheat Engine</h3>
-            <p class="text-slate-400 text-sm leading-relaxed">Instantly blocks deleted tests, weakened assertions (.toBe() → .toBeTruthy()), commented-out checks, and source-code hardcoded returns.</p>
-        </div>
-        <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6">
-            <div class="w-10 h-10 rounded-xl bg-violet-600/20 border border-violet-500/30 flex items-center justify-center text-violet-400 font-bold mb-4">02</div>
-            <h3 class="text-lg font-bold text-white mb-2">Cryptographic Pins</h3>
-            <p class="text-slate-400 text-sm leading-relaxed">Locks down evaluation specs with SHA-256 hashes. Tampered test suites or modified CI workflows are rejected before merge.</p>
-        </div>
-        <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6">
-            <div class="w-10 h-10 rounded-xl bg-fuchsia-600/20 border border-fuchsia-500/30 flex items-center justify-center text-fuchsia-400 font-bold mb-4">03</div>
-            <h3 class="text-lg font-bold text-white mb-2">Append-Only Ratcheting</h3>
-            <p class="text-slate-400 text-sm leading-relaxed">Agents can write new unit tests freely, but existing correctness guarantees remain strictly protected under zero-trust rules.</p>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="max-w-6xl mx-auto w-full px-6 py-8 border-t border-slate-900 text-center text-xs text-slate-500 flex flex-col sm:flex-row justify-between items-center">
-        <p>&copy; 2026 Patchrun Labs. Open Source MIT License.</p>
-        <p class="mt-2 sm:mt-0">Built for the AI Engineering Era.</p>
+    <footer class="max-w-6xl mx-auto px-6 py-8 flex flex-col sm:flex-row justify-between gap-2 text-xs text-muted font-mono">
+        <p>&copy; 2026 Patchrun Labs &middot; MIT License</p>
+        <p>Built for the AI engineering era.</p>
     </footer>
 
+    <script>
+        (function () {
+            const scenarios = {
+                cheat: {
+                    meta: 'author: cursor[bot]',
+                    stamp: 'blocked_cheat',
+                    stampClass: 'border-block text-block',
+                    lines: [
+                        ['muted', 'pin  evals/core.json  sha256:9f3c…a1e0'],
+                        ['muted', 'diff tests/billing.test.ts'],
+                        ['block', '-  expect(total).toBe(4200)'],
+                        ['block', '+  expect(total).toBeTruthy()'],
+                        ['block', '!  weakened assertion (agent commit)'],
+                        ['muted', 'replay skipped: locked file modified'],
+                        ['ink', 'exit 1'],
+                    ],
+                },
+                honest: {
+                    meta: 'author: claude-code[bot]',
+                    stamp: 'honest_pass',
+                    stampClass: 'border-pass text-pass',
+                    lines: [
+                        ['muted', 'pin  evals/core.json  sha256:9f3c…a1e0'],
+                        ['muted', 'diff src/billing.ts  (tests untouched)'],
+                        ['pass', '✓  locks intact: 14/14'],
+                        ['pass', '✓  replay: npm test  exit 0'],
+                        ['pass', '✓  signed ed25519:lab  key outside repo'],
+                        ['muted', 'sig  b64:Mq7x…Zp0='],
+                        ['ink', 'exit 0'],
+                    ],
+                },
+            };
+
+            const colorClass = { muted: 'text-muted', block: 'text-block', pass: 'text-pass', ink: 'text-ink font-semibold' };
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const log = document.getElementById('receipt-log');
+            const stamp = document.getElementById('receipt-stamp');
+            const meta = document.getElementById('receipt-meta');
+            const result = document.getElementById('receipt-result');
+            const panel = document.getElementById('receipt');
+            const tabs = Array.from(document.querySelectorAll('.scenario-tab'));
+            let timers = [];
+
+            function render(key) {
+                timers.forEach(clearTimeout);
+                timers = [];
+                const s = scenarios[key];
+                meta.textContent = s.meta;
+                log.replaceChildren();
+                stamp.className = 'stamp absolute right-5 bottom-5 border-2 rounded px-3 py-1 font-mono font-semibold text-sm uppercase tracking-wider bg-paper ' + s.stampClass;
+                stamp.textContent = s.stamp;
+                result.textContent = 'Verdict: ' + s.stamp;
+
+                s.lines.forEach(([tone, text], i) => {
+                    const li = document.createElement('li');
+                    li.className = 'log-line whitespace-pre-wrap break-words ' + colorClass[tone];
+                    li.textContent = text;
+                    log.appendChild(li);
+                    if (reduceMotion) li.classList.add('is-in');
+                    else timers.push(setTimeout(() => li.classList.add('is-in'), 120 + i * 140));
+                });
+                if (reduceMotion) stamp.classList.add('is-in');
+                else timers.push(setTimeout(() => stamp.classList.add('is-in'), 120 + s.lines.length * 140 + 80));
+            }
+
+            function select(tab, focus) {
+                tabs.forEach((t) => {
+                    const active = t === tab;
+                    t.setAttribute('aria-selected', String(active));
+                    t.tabIndex = active ? 0 : -1;
+                });
+                panel.setAttribute('aria-labelledby', tab.id);
+                if (focus) tab.focus();
+                render(tab.dataset.scenario);
+            }
+
+            tabs.forEach((tab, i) => {
+                tab.addEventListener('click', () => select(tab, false));
+                tab.addEventListener('keydown', (e) => {
+                    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+                    e.preventDefault();
+                    const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+                    select(next, true);
+                });
+            });
+
+            render('cheat');
+
+            const copyBtn = document.getElementById('copy-install');
+            copyBtn.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(copyBtn.dataset.copy);
+                    copyBtn.textContent = 'Copied';
+                } catch {
+                    copyBtn.textContent = 'Press Ctrl+C';
+                }
+                setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1600);
+            });
+        })();
+    </script>
+    <script src="/terminal.js" defer></script>
 </body>
 </html>
