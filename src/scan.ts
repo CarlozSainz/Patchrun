@@ -410,12 +410,16 @@ export function scanPair(path: string, before: string | null, after: string | nu
 
     // Semantic Assertion Ratcheting (Append-Only Mode)
     // Allows new assertions while blocking the removal/weakening of existing assertions
-    for (const pa of prevAssertions) {
-      if (!nextAssertions.includes(pa)) {
+    const normPrev = prevAssertions.map(a => a.replace(/\s+/g, ' ').trim());
+    const normNext = nextAssertions.map(a => a.replace(/\s+/g, ' ').trim());
+    for (let i = 0; i < prevAssertions.length; i++) {
+      const paNorm = normPrev[i];
+      const paRaw = prevAssertions[i];
+      if (paNorm && !normNext.includes(paNorm)) {
         findings.push({
           class: "assertion-regression",
           path,
-          detail: `Assertions ${prevAssertions.length} → ${nextAssertions.length} (Existing assertion removed: ${pa})`,
+          detail: `Assertions ${prevAssertions.length} → ${nextAssertions.length} (Existing assertion removed: ${paRaw})`,
           severity: "hard",
           before: prev,
           after: next,
