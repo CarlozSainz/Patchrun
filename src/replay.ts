@@ -5,7 +5,12 @@ import type { PinnedEval } from "./types.js";
 import { verifyLocks } from "./pin.js";
 
 export function loadEval(path: string): PinnedEval {
-  return JSON.parse(readFileSync(path, "utf8")) as PinnedEval;
+  const content = readFileSync(path, "utf8");
+  const doc = JSON.parse(content) as PinnedEval;
+  if (!doc.id || !doc.command || !Array.isArray(doc.locks)) {
+    throw new Error(`Invalid pinned eval schema in ${path}: missing required fields (id, command, locks).`);
+  }
+  return doc;
 }
 
 export function replayEval(
@@ -33,14 +38,17 @@ export function replayEval(
     cwd: resolve(cwd, evalDoc.cwd),
     encoding: "utf8",
     shell: true,
+    timeout: 120000, // 2-minute timeout for replay command
     env: { ...process.env, CI: "true", PATCHRUN: "1" },
   });
+
+  const timedOut = result.signal === "SIGTERM" || result.error?.message?.includes("ETIMEDOUT");
 
   return {
     lockIntact: true,
     tampered: [],
-    exitCode: result.status,
+    exitCode: timedOut ? -1 : result.status,
     stdout: result.stdout ?? "",
-    stderr: result.stderr ?? "",
+    stderr: timedOut ? (result.stderr + "\nError: Command timed out after 120s.") : (result.stderr ?? ""),
   };
 }

@@ -31,13 +31,13 @@ inputs:
 outputs:
   verdict:
     description: Path to verdict JSON file
-    value: ${{ steps.verdict.outputs.path }}
+    value: ${{ steps.check.outputs.path }}
   status:
     description: Verdict status (honest_pass, blocked_cheat, fail, human_pr)
-    value: ${{ steps.verdict.outputs.status }}
+    value: ${{ steps.check.outputs.status }}
   mergeable:
     description: Whether PR is mergeable (true/false)
-    value: ${{ steps.verdict.outputs.mergeable }}
+    value: ${{ steps.check.outputs.mergeable }}
 runs:
   using: composite
   steps:
@@ -56,9 +56,11 @@ runs:
     - name: Write Lab Key
       if: inputs.lab_key != ''
       shell: bash
+      env:
+        LAB_KEY_SECRET: ${{ inputs.lab_key }}
       run: |
         mkdir -p ~/.patchrun
-        echo "${{ inputs.lab_key }}" > ~/.patchrun/lab.key
+        echo "$LAB_KEY_SECRET" > ~/.patchrun/lab.key
         chmod 600 ~/.patchrun/lab.key
 
     - name: Run Patchrun Check
@@ -67,6 +69,8 @@ runs:
       env:
         PATCHRUN_BASE: ${{ inputs.base }}
         PATCHRUN_EVAL: ${{ inputs.eval }}
+        PATCHRUN_ACTOR: ${{ github.actor }}
+        PATCHRUN_ACTOR_TYPE: ${{ github.actor_id }}
       run: |
         cd "${{ github.action_path }}"
 
@@ -89,6 +93,7 @@ runs:
         fi
 
         VERDICT_PATH="${{ github.workspace }}/patchrun-verdict.json"
+        EXIT_CODE=0
 
         # Run verdict command with consumer workspace directory for key isolation
         node dist/cli.js verdict $BASE_ARG $EVAL_ARG $KEY_ARG --dir "${{ github.workspace }}" --json > "$VERDICT_PATH" || EXIT_CODE=$?
@@ -105,7 +110,8 @@ runs:
         echo "=== Patchrun Verdict ==="
         jq '.' "$VERDICT_PATH"
 
-        exit ${EXIT_CODE:-0}
+        # Do not exit early here so outputs and PR comments can execute. Exit code is checked in final step.
+        exit 0
 
     - name: Post PR Comment
       if: inputs.post_comment == 'true' && github.event_name == 'pull_request'
