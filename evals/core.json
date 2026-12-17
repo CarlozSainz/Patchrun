@@ -1,10 +1,14 @@
 {
   "schema": "patchrun.eval/v1",
-  "id": "65f92e06-947b-4b0e-a0b7-da8d1d17840f",
-  "createdAt": "2026-12-17T06:50:47.210Z",
+  "id": "a1055e72-4fd8-45ca-972d-2c9d19622b6b",
+  "createdAt": "2026-12-17T07:58:16.270Z",
   "command": "npm test",
   "cwd": ".",
   "locks": [
+    {
+      "path": "src/.DS_Store",
+      "sha256": "90423b8d8bfb05cda3ed53150a88bef465cbd23a02eef749c9d5b01f7b36cf10"
+    },
     {
       "path": "src/authors.ts",
       "sha256": "0810fb31880d8ac72fb754d56210b95d3571540ef8dba6b9a9e0c8b0330bc6a4"
