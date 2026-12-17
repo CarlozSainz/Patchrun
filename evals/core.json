@@ -1,7 +1,7 @@
 {
   "schema": "patchrun.eval/v1",
-  "id": "852bc963-aed1-49b7-8f06-e0e45200a8b0",
-  "createdAt": "2026-12-16T19:50:44.777Z",
+  "id": "a1055e72-4fd8-45ca-972d-2c9d19622b6b",
+  "createdAt": "2026-12-17T07:58:16.270Z",
   "command": "npm test",
   "cwd": ".",
   "locks": [
@@ -111,7 +111,7 @@
     },
     {
       "path": "src/github-workflow-gen.ts",
-      "sha256": "64a851b2d331d79588c190f66dc078093fd65a1a762f8a715dfd06d1e03f4a7e"
+      "sha256": "3f11ce72ff9fa2f47ef0f23f7fb43af27738669f121ae956e2e5c27892f6240a"
     },
     {
       "path": "src/graph-cache.ts",
@@ -147,7 +147,7 @@
     },
     {
       "path": "src/replay.ts",
-      "sha256": "9704139db06039638b81f183228a483584ce81d2abe0302c74f38e4c5075e1c7"
+      "sha256": "e3ddb5632f8be987aa4802663a037946b1cfc6963733a2c428643edf2f154c7a"
     },
     {
       "path": "src/scaling.ts",
