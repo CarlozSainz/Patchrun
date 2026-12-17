@@ -1,14 +1,10 @@
 {
   "schema": "patchrun.eval/v1",
-  "id": "852bc963-aed1-49b7-8f06-e0e45200a8b0",
-  "createdAt": "2026-12-16T19:50:44.777Z",
+  "id": "65f92e06-947b-4b0e-a0b7-da8d1d17840f",
+  "createdAt": "2026-12-17T06:50:47.210Z",
   "command": "npm test",
   "cwd": ".",
   "locks": [
-    {
-      "path": "src/.DS_Store",
-      "sha256": "90423b8d8bfb05cda3ed53150a88bef465cbd23a02eef749c9d5b01f7b36cf10"
-    },
     {
       "path": "src/authors.ts",
       "sha256": "0810fb31880d8ac72fb754d56210b95d3571540ef8dba6b9a9e0c8b0330bc6a4"
@@ -111,7 +107,7 @@
     },
     {
       "path": "src/github-workflow-gen.ts",
-      "sha256": "64a851b2d331d79588c190f66dc078093fd65a1a762f8a715dfd06d1e03f4a7e"
+      "sha256": "3f11ce72ff9fa2f47ef0f23f7fb43af27738669f121ae956e2e5c27892f6240a"
     },
     {
       "path": "src/graph-cache.ts",
@@ -147,7 +143,7 @@
     },
     {
       "path": "src/replay.ts",
-      "sha256": "9704139db06039638b81f183228a483584ce81d2abe0302c74f38e4c5075e1c7"
+      "sha256": "e3ddb5632f8be987aa4802663a037946b1cfc6963733a2c428643edf2f154c7a"
     },
     {
       "path": "src/scaling.ts",
