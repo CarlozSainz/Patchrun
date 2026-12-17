@@ -25,7 +25,7 @@ inputs:
     required: false
     default: "true"
   post_comment:
-    description: Post findings as PR comment (requires GITHUB_TOKEN)
+    description: Post findings as a PR comment (caller workflow must grant issues: write and pull-requests: write)
     required: false
     default: "false"
 outputs:

@@ -86,6 +86,49 @@ jobs:
 
 ---
 
+### Marketplace Action: PR comments and permissions
+
+The composite Action cannot grant permissions to the workflow that calls it. If
+`post_comment` is enabled, grant the token comment permissions in the consumer
+repository's workflow. Keep these write permissions off workflows that do not
+need to post comments.
+
+```yaml
+name: Patchrun
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: CarlozSainz/Patchrun@v1.0.5
+        with:
+          post_comment: true
+```
+
+Without those caller-side permissions, GitHub may return `403 Forbidden` when
+the Action tries to create the PR comment. If comments are disabled, omit the
+two write permissions.
+
+### GitHub Releases and 404 responses
+
+A Git tag and a GitHub Release are separate objects. A tag can exist while
+`/releases/tags/<tag>` returns `404` because no Release has been published for
+it yet; that response alone does not mean the tag is missing. To publish,
+select the existing tag in **Draft a new release** and verify that it points to
+the reviewed, tested commit. Never move or reuse an existing version tag, and
+do not assume a branch named `release/<version>` is the commit being released.
+
+---
+
 ### 2. GitLab CI (`.gitlab-ci.yml`)
 
 ```yaml
