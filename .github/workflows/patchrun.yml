@@ -3,8 +3,6 @@ name: Patchrun Integrity Lab
 on:
   pull_request:
     branches: [ main, master ]
-  push:
-    branches: [ main, master ]
 
 jobs:
   verify:
@@ -12,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: write
+      issues: write
 
     steps:
       - name: Checkout Repository
@@ -45,6 +45,8 @@ jobs:
       - name: Run Patchrun Verdict & Generate Artifact
         env:
           PATCHRUN_REQUIRE_ATTESTATION: "0"
+          PATCHRUN_ACTOR: ${{ github.actor }}
+          PATCHRUN_ACTOR_TYPE: ${{ github.actor_id }}
         run: npx tsx src/cli.ts verdict --eval evals/core.json --json --out .patchrun/verdict.json
 
       - name: Run Test Suite
@@ -83,5 +85,6 @@ jobs:
         env:
           PATCHRUN_PRIVATE_KEY: ${{ secrets.PATCHRUN_PRIVATE_KEY }}
           PATCHRUN_REQUIRE_ATTESTATION: "0"
+          PATCHRUN_ACTOR: ${{ github.actor }}
         run: |
           npx tsx src/cli.ts verdict --eval evals/core.json --json || echo "Signing optional when secret is not configured."
