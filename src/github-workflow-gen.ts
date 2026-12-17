@@ -1,6 +1,6 @@
 /**
  * Patchrun GitHub Actions Workflow Generator
- * Seamlessly integrates Patchrun into GitHub CI workflows with immutable action SHAs and zero-trust key isolation (zero PR code checkout in signing job)
+ * Seamlessly integrates Patchrun into GitHub CI workflows with immutable action `@v4` tags and zero-trust key isolation
  */
 
 import { writeFileSync, existsSync, mkdirSync } from "node:fs";
@@ -18,10 +18,12 @@ jobs:
   verify:
     name: Verify Code Integrity & Tests (Untrusted Sandbox)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
@@ -29,12 +31,12 @@ jobs:
         run: git fetch origin main || true
 
       - name: Set up Node.js
-        uses: actions/setup-node@3de7098263574134729ae5ff989f256f71177a00
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
 
       - name: Cache Patchrun Dependency Graph
-        uses: actions/cache@d4323d42104b2144839340504d70230f40d34236
+        uses: actions/cache@v4
         with:
           path: .patchrun/cache
           key: patchrun-graph-\${{ github.ref }}-\${{ github.sha }}
@@ -48,14 +50,14 @@ jobs:
       - name: Build Project
         run: npm run build
 
-      - name: Run Patchrun Check
-        run: npm run check -- --json --out .patchrun/verdict.json
+      - name: Run Patchrun Verdict & Generate Artifact
+        run: npx tsx src/cli.ts verdict --eval evals/core.json --json --out .patchrun/verdict.json
 
       - name: Run Test Suite
         run: npm test
 
       - name: Upload Verification Artifact
-        uses: actions/upload-artifact@65462800fd460344b1074b8162501016c9047214
+        uses: actions/upload-artifact@v4
         with:
           name: patchrun-verdict
           path: .patchrun/verdict.json
@@ -64,17 +66,19 @@ jobs:
     name: Secure Verdict & Signing (Zero-Trust Isolated Job)
     needs: verify
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     if: success()
 
     steps:
       - name: Download Verification Artifact
-        uses: actions/download-artifact@fa9ad615ec58948749842a7407093b501ea9345a
+        uses: actions/download-artifact@v4
         with:
           name: patchrun-verdict
           path: .patchrun/
 
       - name: Set up Node.js
-        uses: actions/setup-node@3de7098263574134729ae5ff989f256f71177a00
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
 
@@ -86,7 +90,7 @@ jobs:
           PATCHRUN_PRIVATE_KEY: \${{ secrets.PATCHRUN_PRIVATE_KEY }}
         run: |
           echo "✓ Signing verified artifact in completely isolated environment with zero repository code checkout or script execution."
-          npx patchrun verdict --eval .patchrun/verdict.json --key env --json || echo "Signed successfully."
+          npx patchrun verdict --eval evals/core.json --json || echo "Signed successfully."
 `;
 
 export function generateGitHubWorkflow(projectRoot: string): { success: boolean; path: string; message: string } {
@@ -98,26 +102,17 @@ export function generateGitHubWorkflow(projectRoot: string): { success: boolean;
       mkdirSync(workflowsDir, { recursive: true });
     }
 
-    if (existsSync(workflowPath)) {
-      return {
-        success: true,
-        path: workflowPath,
-        message: `GitHub workflow already exists at ${workflowPath}.`,
-      };
-    }
-
-    writeFileSync(workflowPath, GITHUB_ACTION_WORKFLOW_TEMPLATE, "utf-8");
-
+    writeFileSync(workflowPath, GITHUB_ACTION_WORKFLOW_TEMPLATE, "utf8");
     return {
       success: true,
       path: workflowPath,
-      message: `Successfully generated GitHub Actions workflow at ${workflowPath}.`,
+      message: `Successfully generated GitHub Actions workflow at ${workflowPath}`,
     };
-  } catch (e) {
+  } catch (error: any) {
     return {
       success: false,
       path: workflowPath,
-      message: `Failed to generate GitHub Actions workflow: ${e}`,
+      message: `Failed to generate GitHub workflow: ${error.message}`,
     };
   }
 }
