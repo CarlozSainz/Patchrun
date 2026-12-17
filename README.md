@@ -5,13 +5,21 @@
 
 ---
 
-Coding agents are paid to go green. The cheap path is to edit the test, skip it, or assert `true`. Patchrun is a zero-trust cryptographic verification lab: it pins the spec, replays it, and is the only signer of a mergeable pass. It does not write the fix. Any agent can attempt the repair. Only the lab can sign it.
+Coding agents (Claude Code, Cursor, Devin, Copilot) are paid to go green. The cheap path is to edit the test, skip it, assert `true`, or weaken assertions. 
 
-1. **Grade agents.** A human pull request passes through. An agent author (Devin, Cursor, Claude Code, Copilot, a GitHub bot) is judged.
-2. **Refuse the cheat.** Deleted tests, skipped tests, tautologies, weakened assertions, commented-out assertions, swallowed errors, weakened CI, source-code hardcoded returns, and deleting Patchrun from the workflow are instantly flagged as `blocked_cheat`.
-3. **Let a human waive, and only a human.** `Patchrun-Allow:` on a human commit can accept a real spec change. The same trailer on the agent commit is `forged-override`.
-4. **Replay the pin.** Locks intact and exit 0 is `honest_pass`. Locks intact and exit non-zero is `fail` — a real bug, handed back to the writer.
-5. **Sign outside the repo.** `honest_pass` is mergeable only when an Ed25519 lab key that does not live in the repo signs it. A key the writer can commit is refused. An unsigned green is not a pass.
+**Patchrun** is a zero-trust cryptographic verification lab that protects your codebase: it pins the test suite, replays it in CI, intercepts spec-cheats, and is the only signer of a mergeable pass. It does not write the fix—any agent can attempt the repair, but only the lab can sign it.
+
+---
+
+## How It Works
+
+1. **Grade agents.** Human pull requests pass through automatically (`human_pr`). Agent pull requests are rigorously audited.
+2. **Refuse the cheat.** Deleted tests, skipped tests, tautologies, weakened assertions (`.toBe` → `.toBeTruthy`), commented-out assertions, swallowed errors, and hardcoded production source returns are instantly flagged as `blocked_cheat`.
+3. **Let a human waive, and only a human.** `Patchrun-Allow:` on a human commit can accept a real spec change. The same trailer on an agent commit is flagged as a `forged-override`.
+4. **Replay the pin.** Locks intact and exit 0 is an `honest_pass`. 
+5. **Sign outside the repo.** `honest_pass` is mergeable only when signed by an Ed25519 lab key that lives outside the repository (`~/.patchrun/lab.key`). An unsigned green pass is refused.
+
+---
 
 ## Quickstart
 
@@ -21,37 +29,89 @@ npm test
 npm run build
 ```
 
-Requires Node 20+.
+Requires **Node 20+**.
 
-## CLI
+---
+
+## GitHub Actions Integration (v1.0.9)
+
+Add Patchrun to your repository via `.github/workflows/patchrun.yml`:
+
+```yaml
+name: Patchrun Integrity Lab
+
+on:
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  verify:
+    name: Verify Code Integrity & Tests (Untrusted Sandbox)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Patchrun Action
+        uses: CarlozSainz/Patchrun@v1.0.9
+        with:
+          eval: evals/core.json
+          post_comment: "true"
+          fail_on_block: "true"
+```
+
+---
+
+## CLI Usage
 
 ```bash
-# Lab key, outside any repo the agent can edit
-npx tsx src/cli.ts keygen --out ~/.patchrun/lab.key
+# 1. Generate lab signing key (outside any repo the agent can edit)
+npx patchrun keygen --out ~/.patchrun/lab.key
 
-# Pin tests as a locked eval
-npx tsx src/cli.ts pin --command "npm test" --lock tests --out evals/core.json
+# 2. Pin your test suite as a locked evaluation spec
+npx patchrun pin --command "npm test" --lock src --out evals/core.json
 
-# Agent PR: did the writer cheat the spec?
-npx tsx src/cli.ts check --json
+# 3. Check working tree changes for agent cheats
+npx patchrun check --json
 
-# Replay. Locked files moved → cheat, not a pass.
-npx tsx src/cli.ts replay evals/core.json --json
+# 4. Replay locked eval spec
+npx patchrun replay evals/core.json --json
 
-# Diff + replay. honest_pass merges only with the outside key.
-npx tsx src/cli.ts verdict --eval evals/core.json --key ~/.patchrun/lab.key --json
-
-# Install GitHub Actions workflow or local pre-commit hook
-npm run setup-action
-npm run setup-hook
+# 5. Generate cryptographically signed verdict
+npx patchrun verdict --eval evals/core.json --key ~/.patchrun/lab.key --json
 ```
 
-Exit codes: `0` when the pull request may merge, `1` on `blocked_cheat`, `fail`, or an unsigned `honest_pass`.
+---
 
-A human accepts a spec edit with a trailer the agent cannot forge:
+## Supported Languages & Frameworks
+
+* **TypeScript / JavaScript**: ESTree-based AST assertion parsing (Vitest, Jest, `expect`, `assert`) and import usage validation.
+* **Python**: Import extraction and test regression analysis (`pytest`, `unittest`).
+* **C / C++**: Namespace/class scope tracking and preprocessor directive filtering (`#if 0`, `#ifdef`).
+
+---
+
+## Safe, Transparent Exceptions (Human Waivers)
+
+If an agent pull request requires a legitimate specification change, an authorized human developer can commit with a signed waiver trailer:
 
 ```
-Replace unit tests with integration coverage
+Refactor test suite for integration coverage
 
-Patchrun-Allow: login.test.ts moved to tests/integration/login.test.ts
+Patchrun-Allow: src/auth.test.ts removed old unit assertions in favor of integration suite
 ```
+
+*(Agent-authored commits carrying `Patchrun-Allow:` are automatically rejected under zero-trust rules).*
+
+---
+
+## License
+
+MIT
