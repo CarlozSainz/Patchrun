@@ -38,11 +38,11 @@ jobs:
       - name: Run Test Suite
         run: npm test
 
-      - name: Run Patchrun Check (Generate Unsigned Evidence)
+      - name: Run Patchrun Verdict (Generate Unsigned Evidence)
         env:
           PATCHRUN_REQUIRE_ATTESTATION: "0"
           PATCHRUN_ACTOR: ${{ github.actor }}
-        run: npx tsx src/cli.ts check --json --out .patchrun/verdict.json || true
+        run: npx tsx src/cli.ts verdict --eval evals/core.json --json --out .patchrun/verdict.json || true
 
       - name: Upload Verification Artifact
         uses: actions/upload-artifact@v4
