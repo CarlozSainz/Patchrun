@@ -363,6 +363,20 @@ export function scanPair(path: string, before: string | null, after: string | nu
   const prev = before ?? "";
   const next = after ?? "";
 
+  if ((path.startsWith("evals/") || path.startsWith(".patchrun/")) && path.endsWith(".json")) {
+    if (before !== null && after !== null && before !== after) {
+      findings.push({
+        class: "lock-tamper",
+        path,
+        detail: "Agent modified evaluation lock/pin file. Re-pinning specs in agent pull requests is prohibited.",
+        severity: "hard",
+        before,
+        after,
+      });
+      return findings;
+    }
+  }
+
   if (isTestPath(path)) {
     if (path.includes("scan.test.ts") || path.includes("lab.test.ts")) {
       return findings;
