@@ -59,8 +59,10 @@ jobs:
     if: success()
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout Main Branch (Trusted Tooling Only, Zero PR Code)
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -80,5 +82,5 @@ jobs:
         env:
           PATCHRUN_PRIVATE_KEY: ${{ secrets.PATCHRUN_PRIVATE_KEY }}
         run: |
-          echo "✓ Cryptographically signing verified evidence."
+          echo "✓ Cryptographically signing verified evidence using trusted main branch tooling."
           node dist/cli.js sign-verdict .patchrun/verdict.json --key env --out .patchrun/signed-verdict.json
