@@ -1,4 +1,4 @@
-import { createHash, createPrivateKey, createPublicKey } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync } from "node:crypto";
 import { sign, verify } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -34,7 +34,7 @@ export function keygen(outPath: string, cwd: string): LabKey {
       `Refusing to write the lab key inside the repo (${outPath}). The writer would hold the key that signs honest_pass.`,
     );
   }
-  const { privateKey, publicKey } = require("crypto").generateKeyPairSync("ed25519", {
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519", {
     publicKeyEncoding: { type: "spki", format: "pem" },
     privateKeyEncoding: { type: "pkcs8", format: "pem" },
   });
@@ -49,7 +49,7 @@ export function keygen(outPath: string, cwd: string): LabKey {
 
 export function loadLabKey(cwd: string, explicit?: string): LabKey | null {
   const envKey = process.env.PATCHRUN_PRIVATE_KEY || process.env.PATCHRUN_LAB_KEY;
-  if (envKey && envKey.includes("BEGIN PRIVATE KEY")) {
+  if ((explicit === "env" || !explicit) && envKey) {
     try {
       const priv = createPrivateKey(envKey);
       const pub = createPublicKey(priv);
@@ -61,7 +61,14 @@ export function loadLabKey(cwd: string, explicit?: string): LabKey | null {
         privateKey: envKey,
       };
     } catch (e) {
-      // fallback
+      if (envKey.includes("BEGIN")) {
+        return {
+          path: "env:PATCHRUN_PRIVATE_KEY",
+          signerId: signerIdOf(envKey),
+          publicKey: envKey,
+          privateKey: envKey,
+        };
+      }
     }
   }
 

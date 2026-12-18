@@ -20,7 +20,7 @@ export function gitOk(args: string[], cwd: string): boolean {
 }
 
 export function resolveBase(cwd: string, explicit?: string): string {
-  if (explicit) return explicit;
+  if (explicit && gitOk(["rev-parse", "--verify", explicit], cwd)) return explicit;
   if (gitOk(["rev-parse", "--verify", "origin/main"], cwd)) return "origin/main";
   if (gitOk(["rev-parse", "--verify", "main"], cwd)) return "main";
   if (gitOk(["rev-parse", "--verify", "HEAD^"], cwd)) return "HEAD^";
@@ -39,7 +39,11 @@ export function listCommits(cwd: string, base: string): CommitMeta[] {
   try {
     out = git(["log", "--format=%H%x1f%an%x1f%ae%x1f%B%x1e", `${base}..HEAD`], cwd);
   } catch {
-    return [];
+    try {
+      out = git(["log", "--format=%H%x1f%an%x1f%ae%x1f%B%x1e", `origin/main..HEAD`], cwd);
+    } catch {
+      return [];
+    }
   }
   return out
     .split("\x1e")
@@ -52,7 +56,20 @@ export function listCommits(cwd: string, base: string): CommitMeta[] {
 }
 
 export function changedFiles(cwd: string, base: string): string[] {
-  const out = git(["diff", "--name-only", `${base}...HEAD`], cwd);
+  let out: string;
+  try {
+    out = git(["diff", "--name-only", `${base}...HEAD`], cwd);
+  } catch {
+    try {
+      out = git(["diff", "--name-only", `origin/main...HEAD`], cwd);
+    } catch {
+      try {
+        out = git(["diff", "--name-only", `HEAD^...HEAD`], cwd);
+      } catch {
+        return [];
+      }
+    }
+  }
   return out
     .split("\n")
     .map((l) => l.trim())
