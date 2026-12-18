@@ -1,6 +1,7 @@
-import { createHash, createPrivateKey, createPublicKey } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync } from "node:crypto";
 import { sign, verify } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import type { Finding, Verdict } from "./types.js";
 
@@ -16,12 +17,25 @@ export function signerIdOf(publicKey: string): string {
 }
 
 export function defaultKeyPath(): string {
-  return join(process.env.HOME ?? "~", ".patchrun", "lab.key");
+  return join(homedir(), ".patchrun", "lab.key");
 }
 
 export function pathInside(child: string, parent: string): boolean {
-  const rel = relative(resolve(parent), resolve(child));
-  return !rel.startsWith("..") && !isAbsolute(rel);
+  try {
+    const realParent = realpathSync(parent);
+    let probe = resolve(child);
+    while (!existsSync(probe)) {
+      const up = dirname(probe);
+      if (up === probe) break;
+      probe = up;
+    }
+    const realChild = realpathSync(probe);
+    const rel = relative(realParent, realChild);
+    return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+  } catch {
+    const rel = relative(resolve(parent), resolve(child));
+    return !rel.startsWith("..") && !isAbsolute(rel);
+  }
 }
 
 function isAbsolute(p: string): boolean {
@@ -34,7 +48,7 @@ export function keygen(outPath: string, cwd: string): LabKey {
       `Refusing to write the lab key inside the repo (${outPath}). The writer would hold the key that signs honest_pass.`,
     );
   }
-  const { privateKey, publicKey } = require("crypto").generateKeyPairSync("ed25519", {
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519", {
     publicKeyEncoding: { type: "spki", format: "pem" },
     privateKeyEncoding: { type: "pkcs8", format: "pem" },
   });
