@@ -36,6 +36,14 @@ export function formatActionableError(finding: Finding | DependencyViolation): s
     title = "Unused Header / Import Added";
     why = "A new header or module was imported, but no symbols from it are used in the file body.";
     fix = "Remove the unused #include or import statement to keep build times fast and dependencies clean.";
+  } else if ((findingClass as string) === "lock-tamper") {
+    title = "Spec Lock Tampering Prohibited";
+    why = "Evaluation lock/pin files (evals/*.json) were modified by the agent.";
+    fix = "Restore the pinned eval from the base branch. Agents are not permitted to re-pin evaluation specs; fix the actual code or test instead.";
+  } else if ((findingClass as string) === "source-hardcode-cheat") {
+    title = "Hardcoded Return Cheat Detected";
+    why = "Production source code contains hardcoded scalar or conditional returns matching test inputs.";
+    fix = "Implement proper algorithmic logic in source code rather than hardcoding test inputs.";
   } else if ((findingClass as string) === "assertion-regression" || (findingClass as string) === "deleted-tests") {
     title = "Test Assertion Regression";
     why = "Test assertions were weakened, decreased in count, or removed without equivalent coverage.";

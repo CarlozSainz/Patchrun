@@ -202,5 +202,13 @@ test('valid test', () => {
       const findingsNew = scanPair(path, null, content)
       expect(findingsNew.length).toBeLessThan(5)
     })
+
+    it('detects and blocks eval lock tampering (re-pinning evals in PRs)', () => {
+      const path = 'evals/core.json'
+      const before = '{"id": "old"}'
+      const after = '{"id": "new"}'
+      const findings = scanPair(path, before, after)
+      expect(findings.some(f => f.class === 'lock-tamper')).toBe(true)
+    })
   })
 })

@@ -7,7 +7,7 @@ Below are copy-paste setup examples for the most popular CI systems.
 ---
 
 ### 1. GitHub Actions (`.github/workflows/patchrun.yml`)
-Our recommended two-job secure pipeline (isolating untrusted test execution from private signing keys):
+Our recommended two-job secure pipeline (isolating untrusted test execution from private signing keys, with necessary comment permissions):
 
 ```yaml
 name: Patchrun Integrity Lab
@@ -22,6 +22,10 @@ jobs:
   verify:
     name: Verify Code Integrity & Tests (Untrusted Sandbox)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
 
     steps:
       - name: Checkout Repository
@@ -49,8 +53,12 @@ jobs:
       - name: Build Project
         run: npm run build
 
-      - name: Run Patchrun Check
-        run: npm run check -- --json
+      - name: Run Patchrun Action
+        uses: CarlozSainz/Patchrun@v1.0.9
+        with:
+          eval: evals/core.json
+          post_comment: "true"
+          fail_on_block: "true"
 
       - name: Run Test Suite
         run: npm test
@@ -59,6 +67,8 @@ jobs:
     name: Secure Verdict & Signing (Protected Job)
     needs: verify
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     if: success()
 
     steps:
@@ -80,7 +90,7 @@ jobs:
         env:
           PATCHRUN_PRIVATE_KEY: ${{ secrets.PATCHRUN_PRIVATE_KEY }}
         run: |
-          npx tsx src/cli.ts verdict --json --out verdict.json
+          npx tsx src/cli.ts verdict --eval evals/core.json --json --out verdict.json
           echo "✓ Secure verdict signed successfully without exposing private key to untrusted test runner."
 ```
 
@@ -117,7 +127,7 @@ patchrun_sign:
   script:
     - npm ci || npm install
     - npm run build
-    - npx tsx src/cli.ts verdict --json --out verdict.json
+    - npx tsx src/cli.ts verdict --eval evals/core.json --json --out verdict.json
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 ```
