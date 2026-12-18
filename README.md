@@ -33,7 +33,7 @@ Requires **Node 20+**.
 
 ---
 
-## GitHub Actions Integration (v1.0.9)
+## GitHub Actions Integration (v1.0.11)
 
 Add Patchrun to your repository via `.github/workflows/patchrun.yml`:
 
@@ -60,7 +60,7 @@ jobs:
           fetch-depth: 0
 
       - name: Run Patchrun Action
-        uses: CarlozSainz/Patchrun@v1.0.9
+        uses: CarlozSainz/Patchrun@v1.0.11
         with:
           eval: evals/core.json
           post_comment: "true"
@@ -86,6 +86,9 @@ npx patchrun replay evals/core.json --json
 
 # 5. Generate cryptographically signed verdict
 npx patchrun verdict --eval evals/core.json --key ~/.patchrun/lab.key --json
+
+# 6. Public offline verification (Sigstore-style trust)
+npx patchrun verify-verdict verdict.json --key lab.pub.pem
 ```
 
 ---
