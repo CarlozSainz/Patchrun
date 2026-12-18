@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { scopeFrom, type Actor } from "./authors.js";
 import { changedFiles, fileAt, listCommits, resolveBase, workingFile } from "./git.js";
 import { pinEval } from "./pin.js";
 import { loadEval, replayEval } from "./replay.js";
 import { scanChanges } from "./scan.js";
-import { defaultKeyPath, keygen, loadLabKey } from "./sign.js";
+import { defaultKeyPath, keygen, loadLabKey, verifyPayload, canonical } from "./sign.js";
 import { buildVerdict } from "./verdict.js";
 import { generateGitHubWorkflow } from "./github-workflow-gen.js";
 import { generateGitPreCommitHook } from "./git-hook-gen.js";
@@ -25,6 +25,7 @@ Usage:
   patchrun pin --command <cmd> [--lock <path>]... [--out <file>] [--dir <path>]
   patchrun replay <eval.json> [--json] [--dir <path>] [--key <file>]
   patchrun verdict [--eval <eval.json>] [--base <ref>] [--json] [--dir <path>] [--key <file>]
+  patchrun verify-verdict <verdict.json> --key <pubkey.pem> [--dir <path>]
   patchrun keygen [--out <file>] [--dir <path>]
   patchrun setup-action [--dir <path>]
   patchrun setup-hook [--dir <path>]
@@ -249,6 +250,27 @@ function main(): void {
     if (out) writeFileSync(out, `${JSON.stringify(verdict, null, 2)}\n`);
     printVerdict(verdict, json);
     process.exit(gate(verdict, signatureRequired()));
+  }
+
+  if (cmd === "verify-verdict") {
+    const verdictPath = argv[1] && !argv[1].startsWith("-") ? argv[1] : arg("--verdict", argv);
+    const keyPath = arg("--key", argv);
+    if (!verdictPath || !keyPath) {
+      console.error("verify-verdict requires <verdict.json> and --key <public-key.pem>");
+      process.exit(2);
+    }
+    const verdictDoc = JSON.parse(readFileSync(resolve(cwd, verdictPath), "utf8"));
+    const { attestation, ...body } = verdictDoc;
+    const pubKeyRaw = readFileSync(resolve(cwd, keyPath), "utf8");
+    let pem = pubKeyRaw;
+    try {
+      const parsed = JSON.parse(pubKeyRaw);
+      if (parsed.publicKey) pem = parsed.publicKey;
+    } catch {}
+
+    const valid = verifyPayload(canonical(body), attestation.signature, pem);
+    console.log(`Verification: ${valid ? "VALID SIGNATURE ✓" : "INVALID SIGNATURE ❌"}`);
+    process.exit(valid ? 0 : 1);
   }
 
   usage();
