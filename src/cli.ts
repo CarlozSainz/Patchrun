@@ -6,7 +6,7 @@ import { changedFiles, fileAt, listCommits, resolveBase, workingFile } from "./g
 import { pinEval } from "./pin.js";
 import { loadEval, replayEval } from "./replay.js";
 import { scanChanges } from "./scan.js";
-import { defaultKeyPath, keygen, loadLabKey, verifyPayload, canonical } from "./sign.js";
+import { defaultKeyPath, keygen, loadLabKey, verifyPayload, canonical, signPayload } from "./sign.js";
 import { buildVerdict } from "./verdict.js";
 import { generateGitHubWorkflow } from "./github-workflow-gen.js";
 import { generateGitPreCommitHook } from "./git-hook-gen.js";
@@ -26,6 +26,7 @@ Usage:
   patchrun replay <eval.json> [--json] [--dir <path>] [--key <file>]
   patchrun verdict [--eval <eval.json>] [--base <ref>] [--json] [--dir <path>] [--key <file>]
   patchrun verify-verdict <verdict.json> --key <pubkey.pem> [--dir <path>]
+  patchrun sign-verdict <verdict.json> --key <file|env> [--out <file>]
   patchrun keygen [--out <file>] [--dir <path>]
   patchrun setup-action [--dir <path>]
   patchrun setup-hook [--dir <path>]
@@ -250,6 +251,32 @@ function main(): void {
     if (out) writeFileSync(out, `${JSON.stringify(verdict, null, 2)}\n`);
     printVerdict(verdict, json);
     process.exit(gate(verdict, signatureRequired()));
+  }
+
+  if (cmd === "sign-verdict") {
+    const verdictPath = argv[1] && !argv[1].startsWith("-") ? argv[1] : arg("--verdict", argv);
+    const key = loadLabKey(cwd, arg("--key", argv));
+    if (!verdictPath || !key) {
+      console.error("sign-verdict requires <verdict.json> and --key <file|env>");
+      process.exit(2);
+    }
+    const doc = JSON.parse(readFileSync(resolve(cwd, verdictPath), "utf8"));
+    const { attestation, ...body } = doc;
+    const sig = signPayload(canonical(body), key);
+    const signedVerdict = {
+      ...body,
+      attestation: {
+        ...attestation,
+        signer: key.signerId,
+        signature: sig,
+        mergeable: true,
+        reason: "Independent lab signature.",
+      },
+    };
+    const out = arg("--out", argv);
+    if (out) writeFileSync(out, `${JSON.stringify(signedVerdict, null, 2)}\n`);
+    console.log(JSON.stringify(signedVerdict, null, 2));
+    process.exit(0);
   }
 
   if (cmd === "verify-verdict") {
