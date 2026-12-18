@@ -111,6 +111,27 @@ describe("who gets graded", () => {
 });
 
 describe("independent signer", () => {
+  it("loads a JSON lab key from the environment", () => {
+    const repo = mkdtempSync(join(tmpdir(), "patchrun-repo-"));
+    const keys = mkdtempSync(join(tmpdir(), "patchrun-keys-"));
+    const key = keygen(join(keys, "lab.key"), repo);
+    const previous = process.env.PATCHRUN_PRIVATE_KEY;
+    process.env.PATCHRUN_PRIVATE_KEY = JSON.stringify({
+      publicKey: key.publicKey,
+      privateKey: key.privateKey,
+    });
+
+    try {
+      const fromEnv = loadLabKey(repo, "env");
+      expect(fromEnv).not.toBeNull();
+      expect(fromEnv!.signerId).toBe(key.signerId);
+      expect(fromEnv!.privateKey).toBe(key.privateKey);
+    } finally {
+      if (previous === undefined) delete process.env.PATCHRUN_PRIVATE_KEY;
+      else process.env.PATCHRUN_PRIVATE_KEY = previous;
+    }
+  });
+
   it("signs a pass only with a key outside the repo", () => {
     const repo = mkdtempSync(join(tmpdir(), "patchrun-repo-"));
     const keys = mkdtempSync(join(tmpdir(), "patchrun-keys-"));
