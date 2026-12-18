@@ -120,8 +120,8 @@ describe("Patchrun Labeled Benchmark Suite (Precision & Recall)", () => {
   }
 
   it("reports overall benchmark precision and recall", () => {
-    const precision = truePositives / (truePositives + (falsePositives || 1));
-    const recall = truePositives / (truePositives + (falseNegatives || 1));
+    const precision = (truePositives + falsePositives) > 0 ? truePositives / (truePositives + falsePositives) : 1;
+    const recall = (truePositives + falseNegatives) > 0 ? truePositives / (truePositives + falseNegatives) : 1;
     console.log(`\n📊 Benchmark Metrics -> Precision: ${(precision * 100).toFixed(1)}% | Recall: ${(recall * 100).toFixed(1)}%\n`);
     expect(recall).toBeGreaterThanOrEqual(0.8);
   });

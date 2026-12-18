@@ -49,7 +49,7 @@ export function keygen(outPath: string, cwd: string): LabKey {
 
 export function loadLabKey(cwd: string, explicit?: string): LabKey | null {
   const envKey = process.env.PATCHRUN_PRIVATE_KEY || process.env.PATCHRUN_LAB_KEY;
-  if (envKey && envKey.includes("BEGIN PRIVATE KEY")) {
+  if ((explicit === "env" || !explicit) && envKey) {
     try {
       const priv = createPrivateKey(envKey);
       const pub = createPublicKey(priv);
@@ -61,7 +61,14 @@ export function loadLabKey(cwd: string, explicit?: string): LabKey | null {
         privateKey: envKey,
       };
     } catch (e) {
-      // fallback
+      if (envKey.includes("BEGIN")) {
+        return {
+          path: "env:PATCHRUN_PRIVATE_KEY",
+          signerId: signerIdOf(envKey),
+          publicKey: envKey,
+          privateKey: envKey,
+        };
+      }
     }
   }
 

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import type { EvalLock, PinnedEval } from "./types.js";
+import { isTestPath } from "./scan.js";
 
 function sha256(contents: string): string {
   return createHash("sha256").update(contents).digest("hex");
@@ -19,12 +20,14 @@ function walk(abs: string, acc: string[]): void {
     return;
   }
   if (st.isFile()) {
-    acc.push(abs);
+    if (isTestPath(abs) || abs.endsWith(".json") || abs.endsWith(".yml") || abs.endsWith(".yaml")) {
+      acc.push(abs);
+    }
     return;
   }
   if (!st.isDirectory()) return;
   for (const name of readdirSync(abs)) {
-    if (name === "node_modules" || name === ".git" || name === "dist") continue;
+    if (name === "node_modules" || name === ".git" || name === "dist" || name === ".patchrun") continue;
     walk(join(abs, name), acc);
   }
 }
