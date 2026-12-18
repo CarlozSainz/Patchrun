@@ -16,6 +16,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Fetch Base Branch
+        if: github.event_name == 'pull_request'
+        run: git fetch origin ${{ github.base_ref }} || true
+
       - name: Check this PR for spec cheats
         if: github.event_name == 'pull_request'
         run: node dist/cli.js check --json --base "origin/${{ github.base_ref }}"
