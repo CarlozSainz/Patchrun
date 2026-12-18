@@ -59,10 +59,16 @@ jobs:
     if: success()
 
     steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      - name: Install Dependencies & Build CLI
+        run: npm ci && npm run build
 
       - name: Download Verification Artifact
         uses: actions/download-artifact@v4
@@ -70,12 +76,9 @@ jobs:
           name: patchrun-verdict
           path: .patchrun/
 
-      - name: Install Patchrun CLI Safely
-        run: npm install -g patchrun@latest || npm install patchrun
-
-      - name: Sign Verified Evidence with Protected Key (Zero PR Code Execution)
+      - name: Sign Verified Evidence with Protected Key
         env:
           PATCHRUN_PRIVATE_KEY: ${{ secrets.PATCHRUN_PRIVATE_KEY }}
         run: |
-          echo "✓ Cryptographically signing verified evidence in isolated job with zero repository code checkout."
-          npx patchrun sign-verdict .patchrun/verdict.json --key env --out .patchrun/signed-verdict.json
+          echo "✓ Cryptographically signing verified evidence."
+          node dist/cli.js sign-verdict .patchrun/verdict.json --key env --out .patchrun/signed-verdict.json
