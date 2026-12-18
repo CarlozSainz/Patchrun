@@ -256,8 +256,13 @@ function main(): void {
   if (cmd === "sign-verdict") {
     const verdictPath = argv[1] && !argv[1].startsWith("-") ? argv[1] : arg("--verdict", argv);
     const key = loadLabKey(cwd, arg("--key", argv));
-    if (!verdictPath || !key) {
-      console.error("sign-verdict requires <verdict.json> and --key <file|env>");
+    if (!verdictPath) {
+      console.error("Error: sign-verdict requires <verdict.json>");
+      process.exit(2);
+    }
+    if (!key) {
+      console.error("Error: Lab key not found. Ensure PATCHRUN_PRIVATE_KEY secret is set in GitHub repository secrets or provide a key file via --key <path>.");
+      console.error("To generate a lab key, run: patchrun keygen --out lab.key");
       process.exit(2);
     }
     const doc = JSON.parse(readFileSync(resolve(cwd, verdictPath), "utf8"));

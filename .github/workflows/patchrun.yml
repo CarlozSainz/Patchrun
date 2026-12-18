@@ -80,5 +80,9 @@ jobs:
         env:
           PATCHRUN_PRIVATE_KEY: ${{ secrets.PATCHRUN_PRIVATE_KEY }}
         run: |
+          if [ -z "$PATCHRUN_PRIVATE_KEY" ]; then
+            echo "⚠️ PATCHRUN_PRIVATE_KEY secret is not configured. Skipping cryptographic signing (required only for strict production enforcement)."
+            exit 0
+          fi
           echo "✓ Cryptographically signing verified evidence."
           node dist/cli.js sign-verdict .patchrun/verdict.json --key env --out .patchrun/signed-verdict.json
