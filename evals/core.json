@@ -1,7 +1,7 @@
 {
   "schema": "patchrun.eval/v1",
-  "id": "a1055e72-4fd8-45ca-972d-2c9d19622b6b",
-  "createdAt": "2026-12-17T07:58:16.270Z",
+  "id": "d487e40a-cb63-4bb6-a486-d4fc597608d3",
+  "createdAt": "2026-12-18T11:59:50.126Z",
   "command": "npm test",
   "cwd": ".",
   "locks": [
@@ -15,7 +15,7 @@
     },
     {
       "path": "src/benchmark.test.ts",
-      "sha256": "99d76dc49aee79172ef6403978e05a42b3288fcdf73d0f458cbc08a178a9210c"
+      "sha256": "8a41da4d52679ac79a218c26f5757dfafa756ed4c76be34ea2141b472da092c7"
     },
     {
       "path": "src/cli-wizard.ts",
@@ -23,7 +23,7 @@
     },
     {
       "path": "src/cli.ts",
-      "sha256": "4d01cabfe4e367238043cfd139f29733d8ae219dea0c8b93b90bf4c28d180206"
+      "sha256": "ff015dc90dfb56a97bd88bfd0c818b443d209daccbdedfb3d92893ae3a1deb3c"
     },
     {
       "path": "src/config.ts",
@@ -91,7 +91,7 @@
     },
     {
       "path": "src/errors.ts",
-      "sha256": "f93488f944d5de50d7345a924ce8f8c969fa937acba4c5b88db828cdc19dea10"
+      "sha256": "47a83a08e6d2b498ffbca978703881dfdc92988f399c274fbd0b86cc13c464d3"
     },
     {
       "path": "src/fixer.ts",
@@ -155,15 +155,15 @@
     },
     {
       "path": "src/scan.test.ts",
-      "sha256": "64bfd5383c61d93f0d57ba14fafa40ee76725af2a5b7b99e6d88f8a30a72e66e"
+      "sha256": "e27e5d12fc0e1e8436ef8c008bb651e49a7fdb0fe6de267a10ad5af25c247179"
     },
     {
       "path": "src/scan.ts",
-      "sha256": "e4848b31ae055f44e5717bcb793ea39e72e1266f7bde207ff19dc52a7a25b68d"
+      "sha256": "d7dc76a391de4ac48e39d187b9a052576f001a5bc474377c6447126e6183c37d"
     },
     {
       "path": "src/schema-gen.ts",
-      "sha256": "075756294bcc2451c51aa55cc1541264140a8f2473fb4b3e8727cb600f0018a6"
+      "sha256": "ff15be28b7c0e69842b2731b877ece3e9a99bd3b69325322d6207786c05920cc"
     },
     {
       "path": "src/sign.ts",
@@ -175,11 +175,11 @@
     },
     {
       "path": "src/types.ts",
-      "sha256": "e130e3fb7305307e3329131c54d242dfebd828d20d2bf03257ce344a65739336"
+      "sha256": "f1b9938212e686a7d6a813cf6857ac6eb1dad227f6e23991180532168bac0962"
     },
     {
       "path": "src/verdict.ts",
-      "sha256": "3240df9605c83707de21382e3a7251c53d58c82e613d8163fcf1e8d899eee0fe"
+      "sha256": "b40895be210611035a0ccd745b9020d9de664982af6162b7e3a0548d64fdc264"
     },
     {
       "path": "src/verify_scan.ts",
