@@ -58,12 +58,16 @@ export function buildVerdict(opts: {
   const judged = waived ? findings.filter((f) => !CHEATS.has(f.class)) : findings;
 
   const hard = judged.filter((f) => f.severity === "hard");
+  const soft = judged.filter((f) => f.severity === "soft");
   let status: VerdictStatus;
   let failureClass: FailureClass;
 
   if (hard.length > 0) {
     status = "blocked_cheat";
     failureClass = "cheat";
+  } else if (soft.length > 0 && (!opts.replay || opts.replay.exitCode === 0)) {
+    status = "needs_review";
+    failureClass = "unknown";
   } else if (waived) {
     status = "human_allow";
     failureClass = "waived";
@@ -121,13 +125,13 @@ function attest(body: SignedBody, writers: string[], key: LabKey | null): Verdic
       reason: "A human commit waived the spec change. An agent trailer cannot do this.",
     };
   }
-  if (body.status === "blocked_cheat") {
+  if (body.status === "needs_review") {
     return {
       mergeable: false,
       signer: null,
       signature: null,
       writers,
-      reason: "Spec cheat. There is no pass to sign.",
+      reason: "Suspicious soft signals detected. Needs human review.",
     };
   }
   if (body.status === "fail") {

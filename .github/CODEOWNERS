@@ -1,0 +1,5 @@
+# Protect Patchrun evaluation specs and test suites against agent self-modification
+evals/ @CarlozSainz
+src/**/*.test.ts @CarlozSainz
+action.yml @CarlozSainz
+.github/workflows/ @CarlozSainz

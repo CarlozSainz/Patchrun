@@ -37,7 +37,7 @@ export const VERDICT_SCHEMA = {
   type: "object",
   properties: {
     schema: { type: "string", const: "patchrun.verdict/v1" },
-    status: { type: "string", enum: ["honest_pass", "blocked_cheat", "fail", "inconclusive", "human_pr", "human_allow"] },
+    status: { type: "string", enum: ["honest_pass", "blocked_cheat", "fail", "inconclusive", "needs_review", "human_pr", "human_allow"] },
     failureClass: { type: "string", enum: ["cheat", "procedure", "product_bug", "unknown", "waived"] },
     findings: {
       type: "array",

@@ -24,6 +24,7 @@ export type VerdictStatus =
   | "blocked_cheat"
   | "fail"
   | "inconclusive"
+  | "needs_review"
   | "human_pr"
   | "human_allow";
 
