@@ -1,6 +1,6 @@
 {
-  "totalRuns": 62,
-  "honestPasses": 1,
+  "totalRuns": 65,
+  "honestPasses": 2,
   "blockedCheats": 9,
   "fails": 0,
   "commonViolations": {
@@ -10,6 +10,24 @@
     "tautological-assert": 9
   },
   "records": [
+    {
+      "timestamp": "2026-12-18T13:05:46.446Z",
+      "status": "human_allow",
+      "failureClass": "waived",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-18T13:05:45.377Z",
+      "status": "honest_pass",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-18T13:04:46.509Z",
+      "status": "human_allow",
+      "failureClass": "waived",
+      "findingsCount": 0
+    },
     {
       "timestamp": "2026-12-18T13:04:28.320Z",
       "status": "human_allow",
