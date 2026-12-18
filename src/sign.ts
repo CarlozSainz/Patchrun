@@ -1,4 +1,4 @@
-import { createHash, createPrivateKey, createPublicKey } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync } from "node:crypto";
 import { sign, verify } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -34,7 +34,7 @@ export function keygen(outPath: string, cwd: string): LabKey {
       `Refusing to write the lab key inside the repo (${outPath}). The writer would hold the key that signs honest_pass.`,
     );
   }
-  const { privateKey, publicKey } = require("crypto").generateKeyPairSync("ed25519", {
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519", {
     publicKeyEncoding: { type: "spki", format: "pem" },
     privateKeyEncoding: { type: "pkcs8", format: "pem" },
   });

@@ -1,5 +1,5 @@
 {
-  "totalRuns": 60,
+  "totalRuns": 62,
   "honestPasses": 1,
   "blockedCheats": 9,
   "fails": 0,
@@ -10,6 +10,18 @@
     "tautological-assert": 9
   },
   "records": [
+    {
+      "timestamp": "2026-12-18T13:04:28.320Z",
+      "status": "human_allow",
+      "failureClass": "waived",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-18T13:01:39.537Z",
+      "status": "human_allow",
+      "failureClass": "waived",
+      "findingsCount": 0
+    },
     {
       "timestamp": "2026-12-18T12:51:15.006Z",
       "status": "human_allow",
