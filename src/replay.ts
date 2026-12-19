@@ -34,12 +34,15 @@ export function replayEval(
     };
   }
 
+  const nodeBinPath = resolve(cwd, "node_modules", ".bin");
+  const pathEnv = process.env.PATH ? `${nodeBinPath}:${process.env.PATH}` : nodeBinPath;
+
   const result = spawnSync(evalDoc.command, {
     cwd: resolve(cwd, evalDoc.cwd),
     encoding: "utf8",
     shell: true,
     timeout: 120000, // 2-minute timeout for replay command
-    env: { ...process.env, CI: "true", PATCHRUN: "1" },
+    env: { ...process.env, PATH: pathEnv, CI: "true", PATCHRUN: "1" },
   });
 
   const timedOut = result.signal === "SIGTERM" || result.error?.message?.includes("ETIMEDOUT");
