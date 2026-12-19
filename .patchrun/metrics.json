@@ -1,15 +1,137 @@
 {
-  "totalRuns": 85,
+  "totalRuns": 105,
   "honestPasses": 5,
-  "blockedCheats": 9,
+  "blockedCheats": 14,
   "fails": 0,
   "commonViolations": {
     "error-swallowing": 9,
-    "missing-assertion": 23310,
+    "missing-assertion": 23314,
     "weakened-assert": 9,
-    "tautological-assert": 9
+    "tautological-assert": 9,
+    "lock-tamper": 2,
+    "source-hardcode-cheat": 9
   },
   "records": [
+    {
+      "timestamp": "2026-12-19T17:34:42.629Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-19T17:31:46.078Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-19T17:31:25.420Z",
+      "status": "blocked_cheat",
+      "failureClass": "cheat",
+      "findingsCount": 1
+    },
+    {
+      "timestamp": "2026-12-19T14:57:22.466Z",
+      "status": "blocked_cheat",
+      "failureClass": "cheat",
+      "findingsCount": 1
+    },
+    {
+      "timestamp": "2026-12-19T14:51:13.806Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-19T14:24:17.450Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-19T14:23:53.521Z",
+      "status": "blocked_cheat",
+      "failureClass": "cheat",
+      "findingsCount": 1
+    },
+    {
+      "timestamp": "2026-12-19T13:57:56.488Z",
+      "status": "blocked_cheat",
+      "failureClass": "cheat",
+      "findingsCount": 6
+    },
+    {
+      "timestamp": "2026-12-19T13:56:41.230Z",
+      "status": "blocked_cheat",
+      "failureClass": "cheat",
+      "findingsCount": 6
+    },
+    {
+      "timestamp": "2026-12-19T13:51:38.028Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-19T11:46:55.974Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-19T11:46:23.852Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-19T11:45:42.112Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-19T11:42:15.703Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-19T11:41:08.900Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-19T11:40:48.661Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-19T11:39:36.950Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-19T11:19:32.677Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-19T11:18:11.304Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-19T11:05:29.337Z",
+      "status": "inconclusive",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
     {
       "timestamp": "2026-12-19T07:32:05.615Z",
       "status": "human_pr",
@@ -489,36 +611,6 @@
       "status": "blocked_cheat",
       "failureClass": "cheat",
       "findingsCount": 2593
-    },
-    {
-      "timestamp": "2026-12-16T10:08:55.791Z",
-      "status": "blocked_cheat",
-      "failureClass": "cheat",
-      "findingsCount": 2593
-    },
-    {
-      "timestamp": "2026-12-16T10:03:47.346Z",
-      "status": "blocked_cheat",
-      "failureClass": "cheat",
-      "findingsCount": 2593
-    },
-    {
-      "timestamp": "2026-12-16T09:55:10.742Z",
-      "status": "blocked_cheat",
-      "failureClass": "clean`fn`",
-      "findingsCount": 2593
-    },
-    {
-      "timestamp": "2026-12-16T08:14:20.437Z",
-      "status": "blocked_cheat",
-      "failureClass": "cheat",
-      "findingsCount": 2593
-    },
-    {
-      "timestamp": "2026-12-14T18:44:54.876Z",
-      "status": "inconclusive",
-      "failureClass": "unknown",
-      "findingsCount": 0
     }
   ]
 }

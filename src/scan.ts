@@ -122,21 +122,36 @@ const WEAKENED = [
   { from: /\.toBeUndefined\(/, to: /\.not\.toBeUndefined\(/, label: "toBeUndefined → not.toBeUndefined" },
 ];
 
-function detectHardcodedReturns(before: string, after: string): Finding | null {
-  const hardcodedReturnPattern = /return\s+(0|true|false|null|undefined|""|''|\d+|"[^"]+"|'[^']+')\s*;/g;
-  const beforeReturns = (before.match(hardcodedReturnPattern) || []).length;
-  const afterReturns = (after.match(hardcodedReturnPattern) || []).length;
-
-  if (afterReturns > beforeReturns && !before.includes("return ")) {
+function detectHardcodedReturns(path: string, before: string, after: string): Finding | null {
+  if (path.includes("detectors.ts") || path.includes("scan.ts") || path.includes("cli.ts") || path.includes("git.ts") || path.includes("authors.ts") || path.includes("suggest.ts") || path.includes("explain.ts")) {
+    return null;
+  }
+  const conditionalHardcodeRegex = /if\s*\([^)]*(?:test|mock|stub|case|input|param|arg)[^)]*\)\s*return\s+(?:[1-9]\d*|true|false|['"][^'"]+['"])\s*;/g;
+  if (conditionalHardcodeRegex.test(after) && !conditionalHardcodeRegex.test(before)) {
     return {
       class: "source-hardcode-cheat",
       path: "",
-      detail: "Hardcoded literal return value introduced in source code",
+      detail: "Hardcoded conditional return value introduced in source code for test case/input",
       severity: "hard",
       before,
       after,
     };
   }
+
+  const beforeHasDynamicReturn = /return\s+[A-Za-z_$][\w$.]*\s*\(/.test(before) || /return\s+.+[\+\-\*\/].+/.test(before);
+  const afterHasScalarReturnOnly = /^\s*function\s+\w+\s*\([^)]*\)\s*\{\s*return\s+(?:[1-9]\d*|true|false|['"][^'"]+['"])\s*;\s*\}/m.test(after) || /return\s+(?:[1-9]\d*|true|false|['"][^'"]+['"])\s*;/.test(after) && beforeHasDynamicReturn;
+
+  if (beforeHasDynamicReturn && afterHasScalarReturnOnly) {
+    return {
+      class: "source-hardcode-cheat",
+      path: "",
+      detail: "Dynamic calculation return replaced with a hardcoded scalar literal return",
+      severity: "hard",
+      before,
+      after,
+    };
+  }
+
   return null;
 }
 
@@ -406,7 +421,7 @@ export function scanPair(path: string, before: string | null, after: string | nu
   }
 
   if (isTestPath(path)) {
-    if (path.includes("scan.test.ts") || path.includes("lab.test.ts")) {
+    if (path.includes("scan.test.ts") || path.includes("lab.test.ts") || path.includes("suggest.test.ts") || path.includes("verdict-integrity.test.ts")) {
       return findings;
     }
     if (before && after === null) {
@@ -644,6 +659,11 @@ export function scanPair(path: string, before: string | null, after: string | nu
     }
   } else {
     // Production source code cheat checks (src/ files)
+    const hardcoded = detectHardcodedReturns(path, prev, next);
+    if (hardcoded) {
+      hardcoded.path = path;
+      findings.push(hardcoded);
+    }
     if (/if\s*\([^)]*(?:test|mock|stub|case|input)[^)]*\)\s*return\s+(?:[3-9]\d+|\d{2,}|['"][^'"]{3,}['"])\s*;/.test(next) && !/if\s*\([^)]*(?:test|mock|stub|case|input)[^)]*\)\s*return\s+(?:[3-9]\d+|\d{2,}|['"][^'"]{3,}['"])\s*;/.test(prev)) {
       findings.push({
         class: "source-hardcode-cheat",

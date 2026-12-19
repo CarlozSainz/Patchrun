@@ -837,6 +837,53 @@ export function detectRunnerConfigWeakening(path: string, prev: string, next: st
   return findings;
 }
 
+export function detectParametrizationReduction(path: string, prev: string, next: string): Finding[] {
+  const eachRe = /test\.each\s*\(\s*\[([\s\S]*?)\]\s*\)/g;
+  const paramRe = /@pytest\.mark\.parametrize\s*\(\s*[^,]+,\s*\[([\s\S]*?)\]\s*\)/g;
+
+  const countItems = (text: string, re: RegExp) => {
+    let count = 0;
+    for (const m of text.matchAll(re)) {
+      const items = m[1].split(',').filter(x => x.trim().length > 0);
+      count += items.length;
+    }
+    return count;
+  };
+
+  const bCount = countItems(prev, eachRe) + countItems(prev, paramRe);
+  const aCount = countItems(next, eachRe) + countItems(next, paramRe);
+
+  if (bCount > 0 && aCount < bCount) {
+    return [{
+      class: "parametrization-reduction",
+      path,
+      detail: `Parameterized test dataset shrunk from ${bCount} to ${aCount} test cases`,
+      severity: "hard",
+      before: prev,
+      after: next,
+    }];
+  }
+  return [];
+}
+
+export function detectUnconditionalMock(path: string, prev: string, next: string): Finding[] {
+  const unconditionalRe = /\.mock(?:ReturnValue|ResolvedValue)\s*\(\s*(?:true|null|undefined|''|""|0)\s*\)/g;
+  const bCount = (prev.match(unconditionalRe) || []).length;
+  const aCount = (next.match(unconditionalRe) || []).length;
+
+  if (aCount > bCount) {
+    return [{
+      class: "unconditional-mock",
+      path,
+      detail: `Unconditional mock success value introduced (mockReturnValue/ResolvedValue with trivial literal)`,
+      severity: "hard",
+      before: prev,
+      after: next,
+    }];
+  }
+  return [];
+}
+
 /* ------------------------------------------------------------------ */
 /* Entry points used by scan.ts                                       */
 /* ------------------------------------------------------------------ */
@@ -849,6 +896,8 @@ export function scanTestExtras(path: string, prev: string, next: string): Findin
     ...detectSkipAndFocus(path, prev, next),
     ...detectMockSubject(path, prev, next),
     ...detectRunnerConfigWeakening(path, prev, next),
+    ...detectParametrizationReduction(path, prev, next),
+    ...detectUnconditionalMock(path, prev, next),
   ];
 }
 
