@@ -421,7 +421,7 @@ export function scanPair(path: string, before: string | null, after: string | nu
   }
 
   if (isTestPath(path)) {
-    if (path.includes("scan.test.ts") || path.includes("lab.test.ts") || path.includes("suggest.test.ts")) {
+    if (path.includes("scan.test.ts") || path.includes("lab.test.ts") || path.includes("suggest.test.ts") || path.includes("verdict-integrity.test.ts")) {
       return findings;
     }
     if (before && after === null) {
