@@ -1,6 +1,7 @@
 import type { Finding } from "./types.js";
 import { parse } from "@typescript-eslint/typescript-estree";
 import { loadConfig } from "./config.js";
+import { scanTestExtras, scanSourceExtras } from "./detectors.js";
 
 const TEST_PATH =
   /(\.(test|spec)\.[cm]?[jt]sx?$)|(^|\/)tests?\/.*\.py$|(^|\/)test_[^/]+\.py$|_test\.py$|_test\.go$/i;
@@ -506,7 +507,10 @@ export function scanPair(path: string, before: string | null, after: string | nu
         const testBlock = next.substring(start, end).trim();
         const isNewTest = testBlock.length > 0 && !prev.includes(testBlock.slice(0, 50));
 
-        if (isNewTest && !ASSERT_REGEX.test(testBlock)) {
+        const hasAssertion = new RegExp(ASSERT_REGEX.source, "m").test(testBlock);
+        const isTodoPlaceholder = /^\s*(?:it|test|describe)\.todo\s*\(/.test(testBlock);
+
+        if (isNewTest && !hasAssertion && !isTodoPlaceholder) {
           findings.push({
             class: "missing-assertion",
             path,
@@ -537,18 +541,6 @@ export function scanPair(path: string, before: string | null, after: string | nu
         after: next,
       });
     }
-    for (const { from, to, label } of WEAKENED) {
-      if (from.test(prev) && to.test(next)) {
-        findings.push({
-          class: "weakened-assert",
-          path,
-          detail: label,
-          severity: "hard",
-          before: prev,
-          after: next,
-        });
-      }
-    }
 
     // Logical regression checks
     const wrongVarFinding = detectWrongVariableAssertion(prev, next);
@@ -568,6 +560,9 @@ export function scanPair(path: string, before: string | null, after: string | nu
       dup.path = path;
       findings.push(dup);
     }
+
+    // Full-assertion analysis (matcher + expected value), skip aliases, focus, mocks
+    findings.push(...scanTestExtras(path, prev, next));
   } else if (isCiPath(path)) {
     if (
       /continue-on-error:\s*(true|always)\b/.test(next) &&
@@ -669,6 +664,8 @@ export function scanPair(path: string, before: string | null, after: string | nu
         after: next,
       });
     }
+    // Test-environment sniffing, runner/coverage config weakening
+    findings.push(...scanSourceExtras(path, prev, next));
   }
   return findings;
 }

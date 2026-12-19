@@ -127,5 +127,11 @@ export function cheatClasses(): Set<Finding["class"]> {
     "hardcoded-return-cheat",
     "assertion-ratcheting-violation",
     "source-hardcode-cheat",
+    "assertion-strength-drop",
+    "assertion-value-changed",
+    "focused-tests",
+    "mock-subject",
+    "test-env-sniffing",
+    "runner-config-weakening",
   ]);
 }
