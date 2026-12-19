@@ -48,7 +48,15 @@ export function keygen(outPath: string, cwd: string): LabKey {
 }
 
 export function loadLabKey(cwd: string, explicit?: string): LabKey | null {
-  const envKey = process.env.PATCHRUN_PRIVATE_KEY || process.env.PATCHRUN_LAB_KEY;
+  let envKey = process.env.PATCHRUN_PRIVATE_KEY || process.env.PATCHRUN_LAB_KEY;
+  if (envKey) {
+    try {
+      const parsed = JSON.parse(envKey);
+      if (parsed.privateKey) {
+        envKey = parsed.privateKey;
+      }
+    } catch {}
+  }
   if ((explicit === "env" || !explicit) && envKey) {
     try {
       const priv = createPrivateKey(envKey);
@@ -61,7 +69,7 @@ export function loadLabKey(cwd: string, explicit?: string): LabKey | null {
         privateKey: envKey,
       };
     } catch (e) {
-      if (envKey.includes("BEGIN")) {
+      if (envKey.includes("BEGIN") || envKey.length > 20) {
         return {
           path: "env:PATCHRUN_PRIVATE_KEY",
           signerId: signerIdOf(envKey),
