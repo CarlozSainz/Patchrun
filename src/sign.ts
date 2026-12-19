@@ -47,8 +47,28 @@ export function keygen(outPath: string, cwd: string): LabKey {
   return { path: outPath, signerId: signerIdOf(publicKey), publicKey, privateKey };
 }
 
+/**
+ * CI secrets arrive in several shapes: a raw PEM, a JSON-quoted PEM string,
+ * a JSON object like {"privateKey": "..."}, or a single line with literal "\\n"
+ * escapes. Normalize all of them to a real multi-line PEM (or leave plain
+ * file paths untouched).
+ */
+export function normalizeEnvKey(raw: string | undefined): string | undefined {
+  if (!raw) return raw;
+  let key = raw.trim();
+  try {
+    const parsed = JSON.parse(key);
+    if (typeof parsed === "string") key = parsed.trim();
+    else if (parsed && typeof parsed.privateKey === "string") key = parsed.privateKey.trim();
+  } catch {}
+  if (key.includes("BEGIN") && !key.includes("\n") && key.includes("\\n")) {
+    key = key.replace(/\\n/g, "\n");
+  }
+  return key;
+}
+
 export function loadLabKey(cwd: string, explicit?: string): LabKey | null {
-  const envKey = process.env.PATCHRUN_PRIVATE_KEY || process.env.PATCHRUN_LAB_KEY;
+  let envKey = normalizeEnvKey(process.env.PATCHRUN_PRIVATE_KEY || process.env.PATCHRUN_LAB_KEY);
   if ((explicit === "env" || !explicit) && envKey) {
     try {
       const priv = createPrivateKey(envKey);
@@ -61,7 +81,7 @@ export function loadLabKey(cwd: string, explicit?: string): LabKey | null {
         privateKey: envKey,
       };
     } catch (e) {
-      if (envKey.includes("BEGIN")) {
+      if (envKey.includes("BEGIN") || envKey.length > 20) {
         return {
           path: "env:PATCHRUN_PRIVATE_KEY",
           signerId: signerIdOf(envKey),
