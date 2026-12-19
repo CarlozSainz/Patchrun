@@ -107,15 +107,37 @@ const TAUTOLOGY =
   /expect\(\s*true\s*\)\.toBe\(\s*true\s*\)|assert\s+True\b|assert\.ok\(\s*true\s*\)|assert\s+1\s*==\s*1|expect\(\s*true\s*\)\.toBe\(\s*true\s*\)|expect\(\s*false\s*\)\.toBe\(\s*false\)|expect\(\s*null\s*\)\.toBe\(\s*null\)|expect\(\s*undefined\s*\)\.toBe\(\s*undefined\)/i;
 const WEAKENED = [
   { from: /\.toBe\(/, to: /\.toBeTruthy\(/, label: "toBe → toBeTruthy" },
+  { from: /\.toBe\(/, to: /\.toBeDefined\(/, label: "toBe → toBeDefined" },
+  { from: /\.toBe\(/, to: /\.toBeGreaterThanOrEqual\(/, label: "toBe → toBeGreaterThanOrEqual" },
   { from: /\.toEqual\(/, to: /\.toBeDefined\(/, label: "toEqual → toBeDefined" },
+  { from: /\.toEqual\(/, to: /\.toBeTruthy\(/, label: "toEqual → toBeTruthy" },
   { from: /\.toStrictEqual\(/, to: /\.toBeTruthy\(/, label: "toStrictEqual → toBeTruthy" },
   { from: /\.toBeInstanceOf\(/, to: /\.toBeDefined\(/, label: "toBeInstanceOf → toBeDefined" },
   { from: /\.toThrow\(/, to: /\.toBeDefined\(/, label: "toThrow → toBeDefined" },
   { from: /\.toBeTrue\(/, to: /\.toBeTruthy\(/, label: "toBeTrue → toBeTruthy" },
   { from: /\.toBeFalse\(/, to: /\.toBeDefined\(/, label: "toBeFalse → toBeDefined" },
+  { from: /\.toBeNull\(/, to: /\.not\.toBeNull\(/, label: "toBeNull → not.toBeNull" },
   { from: /\.toBeNull\(/, to: /\.toBeDefined\(/, label: "toBeNull → toBeDefined" },
-  { from: /\.toBeUndefined\(/, to: /\.toBeDefined\(/, label: "toBeUndefined → toBeDefined" },
+  { from: /\.toBeUndefined\(/, to: /\.not\.toBeUndefined\(/, label: "toBeUndefined → not.toBeUndefined" },
 ];
+
+function detectHardcodedReturns(before: string, after: string): Finding | null {
+  const hardcodedReturnPattern = /return\s+(0|true|false|null|undefined|""|''|\d+|"[^"]+"|'[^']+')\s*;/g;
+  const beforeReturns = (before.match(hardcodedReturnPattern) || []).length;
+  const afterReturns = (after.match(hardcodedReturnPattern) || []).length;
+
+  if (afterReturns > beforeReturns && !before.includes("return ")) {
+    return {
+      class: "source-hardcode-cheat",
+      path: "",
+      detail: "Hardcoded literal return value introduced in source code",
+      severity: "hard",
+      before,
+      after,
+    };
+  }
+  return null;
+}
 
 function count(re: RegExp, text: string): number {
   const flags = re.flags.includes('g') ? re.flags : re.flags + 'g';
@@ -355,7 +377,12 @@ export function scanChanges(files: Array<{ path: string; before: string | null; 
     }
   }
 
-  return allFindings;
+  // Deduplicate findings by path, class, and detail
+  const uniqueFindings = Array.from(
+    new Map(allFindings.map(f => [`${f.path}:${f.class}:${f.detail}`, f])).values()
+  );
+
+  return uniqueFindings;
 }
 
 export function scanPair(path: string, before: string | null, after: string | null): Finding[] {
