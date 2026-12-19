@@ -39,33 +39,6 @@ function collectFiles(cwd: string, lockPaths: string[]): string[] {
     walk(resolve(cwd, raw), found);
     for (const p of found) files.add(p);
   }
-  // Auto-lock critical infrastructure files if they exist
-  const criticalFiles = [
-    "package.json",
-    "package-lock.json",
-    "pnpm-lock.yaml",
-    "yarn.lock",
-    "vitest.config.ts",
-    "vitest.config.js",
-    "jest.config.js",
-    "jest.config.ts",
-    "tsconfig.json"
-  ];
-  for (const cf of criticalFiles) {
-    const abs = resolve(cwd, cf);
-    try {
-      if (statSync(abs).isFile()) {
-        files.add(abs);
-      }
-    } catch {}
-  }
-  const workflowsDir = resolve(cwd, ".github/workflows");
-  try {
-    const found: string[] = [];
-    walk(workflowsDir, found);
-    for (const p of found) files.add(p);
-  } catch {}
-
   return [...files].sort();
 }
 
