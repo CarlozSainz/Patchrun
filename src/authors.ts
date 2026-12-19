@@ -18,6 +18,14 @@ export interface Scope {
   forgedAllow: boolean;
 }
 
+const TRUSTED_HUMANS = (process.env.PATCHRUN_TRUSTED_HUMANS || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+
+export function isTrustedHuman(commit: CommitMeta): boolean {
+  if (TRUSTED_HUMANS.length === 0) return false;
+  const id = `${commit.authorName} <${commit.authorEmail}>`.toLowerCase();
+  return TRUSTED_HUMANS.some(t => id.includes(t));
+}
+
 export function isAgentIdentity(record: string): boolean {
   return AGENT_IDENTITY.test(record);
 }
@@ -44,6 +52,7 @@ export function scopeFrom(commits: CommitMeta[], actor?: Actor): Scope {
   const actorAgent = actor
     ? actor.type === "Bot" || isAgentIdentity(actor.login)
     : false;
+
   const agent = actorAgent || commits.some(commitIsAgent);
   const forgedAllow = commits.some((c) => hasAllow(c.body) && commitIsAgent(c));
   const humanAllow = commits.some((c) => hasAllow(c.body) && !commitIsAgent(c));

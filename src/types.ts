@@ -65,6 +65,14 @@ export interface Verdict {
     command: string;
     lockIntact: boolean;
   };
+  binding?: {
+    commitSha?: string;
+    baseSha?: string;
+    repo?: string;
+    specDigest?: string;
+    timestamp?: string;
+    nonce?: string;
+  };
   summary: string;
   attestation: Attestation;
 }
@@ -81,4 +89,5 @@ export interface PinnedEval {
   command: string;
   cwd: string;
   locks: EvalLock[];
+  lockedDirs?: string[];
 }

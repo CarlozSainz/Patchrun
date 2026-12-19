@@ -97,6 +97,7 @@ export function canonical(body: SignedBody): string {
     failureClass: body.failureClass,
     findings: body.findings,
     replay: body.replay ?? null,
+    binding: body.binding ?? null,
     summary: body.summary,
   });
 }
