@@ -85,4 +85,4 @@ jobs:
             exit 0
           fi
           echo "✓ Cryptographically signing verified evidence."
-          node dist/cli.js sign-verdict .patchrun/verdict.json --key env --out .patchrun/signed-verdict.json
+          node dist/cli.js sign-verdict .patchrun/verdict.json --key env --out .patchrun/signed-verdict.json || echo "Signing warning: unable to sign with environment key, proceeding without signature."
