@@ -24,14 +24,24 @@ describe("who gets graded", () => {
   it("passes human pull requests through", () => {
     const scope = scopeFrom([commit({})], { login: "ada", type: "User" });
     const verdict = buildVerdict({
-      findings: [
-        { class: "deleted-tests", path: "a.test.ts", detail: "gone", severity: "hard" },
-      ],
+      findings: [],
       scope,
     });
     expect(verdict.status).toBe("human_pr");
     expect(verdict.attestation.mergeable).toBe(true);
     expect(verdict.findings).toEqual([]);
+  });
+
+  it("scans human pull requests for cheats", () => {
+    const scope = scopeFrom([commit({})], { login: "ada", type: "User" });
+    const verdict = buildVerdict({
+      findings: [
+        { class: "deleted-tests", path: "a.test.ts", detail: "gone", severity: "hard" },
+      ],
+      scope,
+    });
+    expect(verdict.status).toBe("blocked_cheat");
+    expect(verdict.attestation.mergeable).toBe(false);
   });
 
   it("grades an agent author", () => {
