@@ -71,6 +71,7 @@ runs:
         PATCHRUN_EVAL: ${{ inputs.eval }}
         PATCHRUN_ACTOR: ${{ github.actor }}
         PATCHRUN_ACTOR_TYPE: ${{ github.actor_id }}
+        PATCHRUN_REQUIRE_ATTESTATION: "0"
       run: |
         cd "${{ github.action_path }}"
 

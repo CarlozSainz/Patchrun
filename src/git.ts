@@ -95,3 +95,12 @@ export function workingFile(cwd: string, path: string): string | null {
     }
   }
 }
+
+export function gitHead(cwd: string): string {
+  try {
+    return git(["rev-parse", "HEAD"], cwd).trim();
+  } catch {
+    return "";
+  }
+}
+
