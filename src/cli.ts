@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { scopeFrom, type Actor } from "./authors.js";
 import { changedFiles, fileAt, gitHead, listCommits, resolveBase, workingFile } from "./git.js";
 import { pinEval } from "./pin.js";
@@ -290,7 +290,11 @@ function main(): void {
     metrics.recordVerdict(verdict);
 
     const out = arg("--out", argv);
-    if (out) writeFileSync(out, `${JSON.stringify(verdict, null, 2)}\n`);
+    if (out) {
+      const absOut = resolve(cwd, out);
+      mkdirSync(dirname(absOut), { recursive: true });
+      writeFileSync(absOut, `${JSON.stringify(verdict, null, 2)}\n`);
+    }
     printVerdict(verdict, json);
     process.exit(gate(verdict, signatureRequired()));
   }
@@ -321,7 +325,11 @@ function main(): void {
       },
     };
     const out = arg("--out", argv);
-    if (out) writeFileSync(out, `${JSON.stringify(signedVerdict, null, 2)}\n`);
+    if (out) {
+      const absOut = resolve(cwd, out);
+      mkdirSync(dirname(absOut), { recursive: true });
+      writeFileSync(absOut, `${JSON.stringify(signedVerdict, null, 2)}\n`);
+    }
     console.log(JSON.stringify(signedVerdict, null, 2));
     process.exit(0);
   }
