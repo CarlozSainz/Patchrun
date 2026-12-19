@@ -123,7 +123,7 @@ const WEAKENED = [
 ];
 
 function detectHardcodedReturns(path: string, before: string, after: string): Finding | null {
-  if (path.includes("detectors.ts") || path.includes("scan.ts") || path.includes("cli.ts") || path.includes("git.ts")) {
+  if (path.includes("detectors.ts") || path.includes("scan.ts") || path.includes("cli.ts") || path.includes("git.ts") || path.includes("authors.ts") || path.includes("suggest.ts") || path.includes("explain.ts")) {
     return null;
   }
   const conditionalHardcodeRegex = /if\s*\([^)]*(?:test|mock|stub|case|input|param|arg)[^)]*\)\s*return\s+(?:[1-9]\d*|true|false|['"][^'"]+['"])\s*;/g;
