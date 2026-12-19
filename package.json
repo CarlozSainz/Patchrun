@@ -1,6 +1,6 @@
 {
   "name": "patchrun",
-  "version": "1.0.21",
+  "version": "1.0.22",
   "description": "Independent CI lab for agent-written code: pin the failure, refuse spec-cheats, replay, sign a verdict.",
   "type": "module",
   "bin": {
