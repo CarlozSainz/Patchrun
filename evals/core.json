@@ -1,13 +1,17 @@
 {
   "schema": "patchrun.eval/v1",
-  "id": "f9afbaa3-1892-47de-8d0b-c0003f738b4c",
-  "createdAt": "2026-12-19T19:03:25.958Z",
+  "id": "837d48d3-0682-4641-96ba-0f285cc6ac28",
+  "createdAt": "2026-12-19T18:57:28.087Z",
   "command": "npm test",
   "cwd": ".",
   "locks": [
     {
       "path": ".github/workflows/patchrun.yml",
-      "sha256": "7ce8a435c93602723311a9464caabaa79307ab493264d8566e6291948201fbef"
+      "sha256": "1d5f26be483a28bbb49ece74f30aaee3148c2df599dedc04ba538aeb7e6a0c81"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "sha256": "f2ebe37d762d56cb30cf999064f09749e3a3d66891d4fcc9882047cd74178d67"
     },
     {
       "path": ".github/workflows/self.yml",
@@ -35,23 +39,15 @@
     },
     {
       "path": "src/lab.test.ts",
-      "sha256": "cee1ed2d46e11612c9701ea8edd6bd9ff3c886316e1ad95a7a218ae4e39d0825"
+      "sha256": "a0ce44e83f097419b8ed98d235983b9874a07dd1b4131ca0ee5714c403c13703"
     },
     {
       "path": "src/scan.test.ts",
       "sha256": "e27e5d12fc0e1e8436ef8c008bb651e49a7fdb0fe6de267a10ad5af25c247179"
     },
     {
-      "path": "src/sign-key.test.ts",
-      "sha256": "2a722d38ebbd254d89a85d4127f75712ab6ac7302fed3e7e3c18fa0dec01264c"
-    },
-    {
       "path": "src/suggest.test.ts",
       "sha256": "a6c7179e3650124e0eaabaaa958db5507f6ac99f490656bdf56422c476b09cf4"
-    },
-    {
-      "path": "src/verdict-integrity.test.ts",
-      "sha256": "bab7de4fb57296e872f71b4e0deed47b3743784635888c8ad48ead9dc0bf0975"
     },
     {
       "path": "tsconfig.json",
