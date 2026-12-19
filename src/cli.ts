@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { scopeFrom, type Actor } from "./authors.js";
-import { changedFiles, fileAt, listCommits, resolveBase, workingFile } from "./git.js";
+import { changedFiles, fileAt, gitHead, listCommits, resolveBase, workingFile } from "./git.js";
 import { pinEval } from "./pin.js";
 import { loadEval, replayEval } from "./replay.js";
 import { scanChanges } from "./scan.js";
@@ -12,6 +12,8 @@ import { generateGitHubWorkflow } from "./github-workflow-gen.js";
 import { generateGitPreCommitHook } from "./git-hook-gen.js";
 import { exportJsonSchemas } from "./schema-gen.js";
 import { AuditMetrics } from "./metrics.js";
+import { suggest, formatSuggestion } from "./suggest.js";
+import { explainVerdict } from "./explain.js";
 import { formatActionableErrorReport } from "./errors.js";
 import type { Finding, Verdict } from "./types.js";
 
@@ -32,6 +34,9 @@ Usage:
   patchrun setup-hook [--dir <path>]
   patchrun schema [--dir <path>]
   patchrun metrics [--json] [--dir <path>]
+  patchrun hint
+  patchrun suggest [--goal <setup|check|ci|verify>] [--json] [--dir <path>]
+  patchrun explain <verdict.json> [--json] [--dir <path>]
 
 Grades agent PRs. Human PRs pass through. honest_pass merges only when signed
 by a lab key that lives outside the repo. Patchrun does not write the fix.
@@ -157,11 +162,44 @@ function main(): void {
     process.exit(0);
   }
 
+  if (cmd === "hint" || cmd === "hints") {
+    console.log("💡 Patchrun Agent Self-Check & Guidance:");
+    console.log("   1. Do NOT delete, skip, or disable tests.");
+    console.log("   2. Do NOT weaken assertions (.toBe -> .toBeTruthy or removing expected values).");
+    console.log("   3. Do NOT modify locked evaluation specs (evals/*.json), package.json, or test runner configs.");
+    console.log("   4. Fix the actual production source code bugs instead of hardcoding return values.");
+    console.log("   5. If a specification change is genuinely required, have an authorized human commit with a signed `Patchrun-Allow:` waiver trailer.");
+    process.exit(0);
+  }
+
+  if (cmd === "suggest") {
+    const goal = (arg("--goal", argv) ?? "setup") as "setup" | "check" | "ci" | "verify";
+    if (!["setup", "check", "ci", "verify"].includes(goal)) usage();
+    const s = suggest(cwd, goal);
+    console.log(json ? JSON.stringify(s, null, 2) : formatSuggestion(s));
+    process.exit(0);
+  }
+
+  if (cmd === "explain") {
+    const verdictPath = argv[1] && !argv[1].startsWith("-") ? argv[1] : arg("--verdict", argv);
+    if (!verdictPath) {
+      console.error("explain requires <verdict.json>");
+      process.exit(2);
+    }
+    const explanation = explainVerdict(cwd, verdictPath);
+    if (json) {
+      console.log(JSON.stringify({ path: verdictPath, explanation }, null, 2));
+    } else {
+      console.log(explanation);
+    }
+    process.exit(0);
+  }
+
   if (cmd === "check") {
     const base = resolveBase(cwd, arg("--base", argv));
     const scope = collectScope(cwd, base);
-    const findings = scope.mode === "human_pr" ? [] : collectFindings(cwd, base);
-    const verdict = buildVerdict({ findings, scope });
+    const findings = collectFindings(cwd, base);
+    const verdict = buildVerdict({ findings, scope, binding: { commitSha: gitHead(cwd), baseSha: base } });
 
     const metrics = new AuditMetrics(cwd);
     metrics.recordVerdict(verdict);
@@ -195,10 +233,14 @@ function main(): void {
     const evalDoc = loadEval(resolve(cwd, evalPath));
     const result = replayEval(cwd, evalDoc);
     const key = loadLabKey(cwd, arg("--key", argv));
+    const base = resolveBase(cwd, arg("--base", argv));
+    const scope = collectScope(cwd, base);
+    const findings = collectFindings(cwd, base);
     const verdict = buildVerdict({
-      findings: [],
-      scope: collectScope(cwd, resolveBase(cwd, arg("--base", argv))),
+      findings,
+      scope,
       key,
+      binding: { commitSha: gitHead(cwd), baseSha: base },
       replay: {
         evalId: evalDoc.id,
         exitCode: result.exitCode,
@@ -219,7 +261,7 @@ function main(): void {
   if (cmd === "verdict") {
     const base = resolveBase(cwd, arg("--base", argv));
     const scope = collectScope(cwd, base);
-    const findings = scope.mode === "human_pr" ? [] : collectFindings(cwd, base);
+    const findings = collectFindings(cwd, base);
     const evalPath = arg("--eval", argv);
     const key = loadLabKey(cwd, arg("--key", argv));
     let replay:
@@ -242,7 +284,7 @@ function main(): void {
         tampered: result.tampered,
       };
     }
-    const verdict = buildVerdict({ findings, replay, scope, key });
+    const verdict = buildVerdict({ findings, replay, scope, key, binding: { commitSha: gitHead(cwd), baseSha: base } });
 
     const metrics = new AuditMetrics(cwd);
     metrics.recordVerdict(verdict);
@@ -291,18 +333,27 @@ function main(): void {
       console.error("verify-verdict requires <verdict.json> and --key <public-key.pem>");
       process.exit(2);
     }
-    const verdictDoc = JSON.parse(readFileSync(resolve(cwd, verdictPath), "utf8"));
-    const { attestation, ...body } = verdictDoc;
-    const pubKeyRaw = readFileSync(resolve(cwd, keyPath), "utf8");
-    let pem = pubKeyRaw;
     try {
-      const parsed = JSON.parse(pubKeyRaw);
-      if (parsed.publicKey) pem = parsed.publicKey;
-    } catch {}
+      const verdictDoc = JSON.parse(readFileSync(resolve(cwd, verdictPath), "utf8"));
+      const { attestation, ...body } = verdictDoc;
+      if (!attestation || !attestation.signature) {
+        console.log("Verification: NOT MERGEABLE (no signature / unsigned verdict)");
+        process.exit(1);
+      }
+      const pubKeyRaw = readFileSync(resolve(cwd, keyPath), "utf8");
+      let pem = pubKeyRaw;
+      try {
+        const parsed = JSON.parse(pubKeyRaw);
+        if (parsed.publicKey) pem = parsed.publicKey;
+      } catch {}
 
-    const valid = verifyPayload(canonical(body), attestation.signature, pem);
-    console.log(`Verification: ${valid ? "VALID SIGNATURE ✓" : "INVALID SIGNATURE ❌"}`);
-    process.exit(valid ? 0 : 1);
+      const valid = verifyPayload(canonical(body), attestation.signature, pem);
+      console.log(`Verification: ${valid ? "VALID SIGNATURE ✓" : "INVALID SIGNATURE ❌"}`);
+      process.exit(valid ? 0 : 1);
+    } catch (e: any) {
+      console.log(`Verification: NOT MERGEABLE (${e.message})`);
+      process.exit(1);
+    }
   }
 
   usage();
