@@ -15,20 +15,13 @@ export function buildVerdict(opts: {
   };
   scope?: Scope;
   key?: LabKey | null;
+  binding?: {
+    commitSha?: string;
+    baseSha?: string;
+  };
 }): Verdict {
   const scope = opts.scope;
   const writers = scope?.writers ?? [];
-
-  if (scope?.mode === "human_pr") {
-    const body: SignedBody = {
-      schema: "patchrun.verdict/v1",
-      status: "human_pr",
-      failureClass: "unknown",
-      findings: [],
-      summary: "Human authors only. Patchrun grades agents.",
-    };
-    return { ...body, attestation: attest(body, writers, null) };
-  }
 
   const findings = [...opts.findings];
   if (opts.replay && !opts.replay.lockIntact) {
@@ -80,6 +73,12 @@ export function buildVerdict(opts: {
   } else if (opts.replay && opts.replay.lockIntact) {
     status = "fail";
     failureClass = "unknown";
+  } else if (judged.length === 0 && scope?.mode === "human_pr" && !opts.replay) {
+    status = "human_pr";
+    failureClass = "unknown";
+  } else if (judged.length === 0 && !opts.replay) {
+    status = "honest_pass";
+    failureClass = "unknown";
   } else {
     status = "inconclusive";
     failureClass = "unknown";
@@ -99,10 +98,16 @@ export function buildVerdict(opts: {
           lockIntact: opts.replay.lockIntact,
         }
       : undefined,
+    binding: {
+      commitSha: opts.binding?.commitSha,
+      baseSha: opts.binding?.baseSha,
+      evalId: opts.replay?.evalId,
+      timestamp: new Date().toISOString(),
+    },
     summary,
   };
 
-  const key = status === "honest_pass" ? (opts.key ?? null) : null;
+  const key = status === "honest_pass" || (status === "human_pr" && judged.length === 0) ? (opts.key ?? null) : null;
   return { ...body, attestation: attest(body, writers, key) };
 }
 

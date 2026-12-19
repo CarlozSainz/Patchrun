@@ -1,13 +1,37 @@
 {
   "schema": "patchrun.eval/v1",
-  "id": "08a8d5ff-6015-4270-a47a-9f5343f1736f",
-  "createdAt": "2026-12-19T05:40:25.874Z",
+  "id": "141e74cf-c42e-4751-989a-9a8748a35352",
+  "createdAt": "2026-12-19T13:57:35.874Z",
   "command": "npm test",
   "cwd": ".",
   "locks": [
     {
+      "path": ".github/workflows/patchrun.yml",
+      "sha256": "1d5f26be483a28bbb49ece74f30aaee3148c2df599dedc04ba538aeb7e6a0c81"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "sha256": "f2ebe37d762d56cb30cf999064f09749e3a3d66891d4fcc9882047cd74178d67"
+    },
+    {
+      "path": ".github/workflows/self.yml",
+      "sha256": "57a897542db3b7c2bc88b9fef4d4d7170655d0313d19ef6fe68dbade27b15d85"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "3d165c09a569b7e8e9b4b019ed51e5bb657edf99a07ca00c10b33a95643d18d5"
+    },
+    {
+      "path": "package.json",
+      "sha256": "f6857efcb474d5eb0cd3ec8b2e3ec6ec9e09828250156d21160f0aa324a6d66b"
+    },
+    {
+      "path": "src/benchmark.extended.test.ts",
+      "sha256": "d5c831e3ebf95bea17e85c1b5976ecf449bf561dac5dcd47017626111524ba92"
+    },
+    {
       "path": "src/benchmark.test.ts",
-      "sha256": "8a41da4d52679ac79a218c26f5757dfafa756ed4c76be34ea2141b472da092c7"
+      "sha256": "3e920b8d90c2682e5f6545e821c9d1e5a5ca66b7c379826e5cfda15c66883720"
     },
     {
       "path": "src/e2e.test.ts",
@@ -15,11 +39,23 @@
     },
     {
       "path": "src/lab.test.ts",
-      "sha256": "81112f4837207a674a66b672f92c911ee53f9a3edb412f755bd8a7621a8438cf"
+      "sha256": "a0ce44e83f097419b8ed98d235983b9874a07dd1b4131ca0ee5714c403c13703"
     },
     {
       "path": "src/scan.test.ts",
       "sha256": "e27e5d12fc0e1e8436ef8c008bb651e49a7fdb0fe6de267a10ad5af25c247179"
+    },
+    {
+      "path": "src/suggest.test.ts",
+      "sha256": "a6c7179e3650124e0eaabaaa958db5507f6ac99f490656bdf56422c476b09cf4"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "bcb3b4cabb9b4f234f6ea0e6b2b9a910d109948da3c069a0b41bcc29388c3136"
+    },
+    {
+      "path": "vitest.config.ts",
+      "sha256": "aa7858f05b2261348f1502fa076550b0930672e0df3f054a22e8a8d9b68fb32e"
     }
   ]
 }
