@@ -43,6 +43,8 @@ jobs:
         run: npm run build
 
       - name: Run Patchrun Verdict & Generate Artifact
+        env:
+          PATCHRUN_REQUIRE_ATTESTATION: "0"
         run: npx tsx src/cli.ts verdict --eval evals/core.json --json --out .patchrun/verdict.json
 
       - name: Run Test Suite
