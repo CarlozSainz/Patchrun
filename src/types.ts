@@ -17,7 +17,14 @@ export type FindingClass =
   | "commented-out-assertion"
   | "hardcoded-return-cheat"
   | "assertion-ratcheting-violation"
-  | "source-hardcode-cheat";
+  | "source-hardcode-cheat"
+  | "assertion-strength-drop"
+  | "assertion-value-changed"
+  | "vacuous-assertion"
+  | "focused-tests"
+  | "mock-subject"
+  | "test-env-sniffing"
+  | "runner-config-weakening";
 
 export type VerdictStatus =
   | "honest_pass"

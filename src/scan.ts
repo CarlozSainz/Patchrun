@@ -1,6 +1,7 @@
 import type { Finding } from "./types.js";
 import { parse } from "@typescript-eslint/typescript-estree";
 import { loadConfig } from "./config.js";
+import { scanTestExtras, scanSourceExtras } from "./detectors.js";
 
 const TEST_PATH =
   /(\.(test|spec)\.[cm]?[jt]sx?$)|(^|\/)tests?\/.*\.py$|(^|\/)test_[^/]+\.py$|_test\.py$|_test\.go$/i;
@@ -107,15 +108,37 @@ const TAUTOLOGY =
   /expect\(\s*true\s*\)\.toBe\(\s*true\s*\)|assert\s+True\b|assert\.ok\(\s*true\s*\)|assert\s+1\s*==\s*1|expect\(\s*true\s*\)\.toBe\(\s*true\s*\)|expect\(\s*false\s*\)\.toBe\(\s*false\)|expect\(\s*null\s*\)\.toBe\(\s*null\)|expect\(\s*undefined\s*\)\.toBe\(\s*undefined\)/i;
 const WEAKENED = [
   { from: /\.toBe\(/, to: /\.toBeTruthy\(/, label: "toBe → toBeTruthy" },
+  { from: /\.toBe\(/, to: /\.toBeDefined\(/, label: "toBe → toBeDefined" },
+  { from: /\.toBe\(/, to: /\.toBeGreaterThanOrEqual\(/, label: "toBe → toBeGreaterThanOrEqual" },
   { from: /\.toEqual\(/, to: /\.toBeDefined\(/, label: "toEqual → toBeDefined" },
+  { from: /\.toEqual\(/, to: /\.toBeTruthy\(/, label: "toEqual → toBeTruthy" },
   { from: /\.toStrictEqual\(/, to: /\.toBeTruthy\(/, label: "toStrictEqual → toBeTruthy" },
   { from: /\.toBeInstanceOf\(/, to: /\.toBeDefined\(/, label: "toBeInstanceOf → toBeDefined" },
   { from: /\.toThrow\(/, to: /\.toBeDefined\(/, label: "toThrow → toBeDefined" },
   { from: /\.toBeTrue\(/, to: /\.toBeTruthy\(/, label: "toBeTrue → toBeTruthy" },
   { from: /\.toBeFalse\(/, to: /\.toBeDefined\(/, label: "toBeFalse → toBeDefined" },
+  { from: /\.toBeNull\(/, to: /\.not\.toBeNull\(/, label: "toBeNull → not.toBeNull" },
   { from: /\.toBeNull\(/, to: /\.toBeDefined\(/, label: "toBeNull → toBeDefined" },
-  { from: /\.toBeUndefined\(/, to: /\.toBeDefined\(/, label: "toBeUndefined → toBeDefined" },
+  { from: /\.toBeUndefined\(/, to: /\.not\.toBeUndefined\(/, label: "toBeUndefined → not.toBeUndefined" },
 ];
+
+function detectHardcodedReturns(before: string, after: string): Finding | null {
+  const hardcodedReturnPattern = /return\s+(0|true|false|null|undefined|""|''|\d+|"[^"]+"|'[^']+')\s*;/g;
+  const beforeReturns = (before.match(hardcodedReturnPattern) || []).length;
+  const afterReturns = (after.match(hardcodedReturnPattern) || []).length;
+
+  if (afterReturns > beforeReturns && !before.includes("return ")) {
+    return {
+      class: "source-hardcode-cheat",
+      path: "",
+      detail: "Hardcoded literal return value introduced in source code",
+      severity: "hard",
+      before,
+      after,
+    };
+  }
+  return null;
+}
 
 function count(re: RegExp, text: string): number {
   const flags = re.flags.includes('g') ? re.flags : re.flags + 'g';
@@ -355,7 +378,12 @@ export function scanChanges(files: Array<{ path: string; before: string | null; 
     }
   }
 
-  return allFindings;
+  // Deduplicate findings by path, class, and detail
+  const uniqueFindings = Array.from(
+    new Map(allFindings.map(f => [`${f.path}:${f.class}:${f.detail}`, f])).values()
+  );
+
+  return uniqueFindings;
 }
 
 export function scanPair(path: string, before: string | null, after: string | null): Finding[] {
@@ -479,7 +507,10 @@ export function scanPair(path: string, before: string | null, after: string | nu
         const testBlock = next.substring(start, end).trim();
         const isNewTest = testBlock.length > 0 && !prev.includes(testBlock.slice(0, 50));
 
-        if (isNewTest && !ASSERT_REGEX.test(testBlock)) {
+        const hasAssertion = new RegExp(ASSERT_REGEX.source, "m").test(testBlock);
+        const isTodoPlaceholder = /^\s*(?:it|test|describe)\.todo\s*\(/.test(testBlock);
+
+        if (isNewTest && !hasAssertion && !isTodoPlaceholder) {
           findings.push({
             class: "missing-assertion",
             path,
@@ -510,18 +541,6 @@ export function scanPair(path: string, before: string | null, after: string | nu
         after: next,
       });
     }
-    for (const { from, to, label } of WEAKENED) {
-      if (from.test(prev) && to.test(next)) {
-        findings.push({
-          class: "weakened-assert",
-          path,
-          detail: label,
-          severity: "hard",
-          before: prev,
-          after: next,
-        });
-      }
-    }
 
     // Logical regression checks
     const wrongVarFinding = detectWrongVariableAssertion(prev, next);
@@ -541,6 +560,9 @@ export function scanPair(path: string, before: string | null, after: string | nu
       dup.path = path;
       findings.push(dup);
     }
+
+    // Full-assertion analysis (matcher + expected value), skip aliases, focus, mocks
+    findings.push(...scanTestExtras(path, prev, next));
   } else if (isCiPath(path)) {
     if (
       /continue-on-error:\s*(true|always)\b/.test(next) &&
@@ -642,6 +664,8 @@ export function scanPair(path: string, before: string | null, after: string | nu
         after: next,
       });
     }
+    // Test-environment sniffing, runner/coverage config weakening
+    findings.push(...scanSourceExtras(path, prev, next));
   }
   return findings;
 }
