@@ -1,7 +1,7 @@
 {
   "schema": "patchrun.eval/v1",
-  "id": "3472ebea-9415-4ab5-8864-6bc8717f983b",
-  "createdAt": "2026-12-19T17:57:26.459Z",
+  "id": "f9afbaa3-1892-47de-8d0b-c0003f738b4c",
+  "createdAt": "2026-12-19T19:03:25.958Z",
   "command": "npm test",
   "cwd": ".",
   "locks": [
@@ -15,11 +15,15 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "3f5ff96a6bd71e23d5e8eba65659866f8b348f965f75b64c63e977b741ce28d1"
+      "sha256": "d7e0ce9f08f0270c42900a122ded3851e989ad70b2d6f293f70d8419e785b4b1"
     },
     {
       "path": "package.json",
-      "sha256": "2844e336ba4e11c29a4c4c6b19d125969ea4cfbd62f23e9675e4ce20543bfe0e"
+      "sha256": "a991b4d6f4d01c4aff271d099c4441e0499bf76bb1480caf741de5ba596dfd41"
+    },
+    {
+      "path": "src/benchmark.extended.test.ts",
+      "sha256": "d5c831e3ebf95bea17e85c1b5976ecf449bf561dac5dcd47017626111524ba92"
     },
     {
       "path": "src/benchmark.test.ts",
@@ -36,6 +40,10 @@
     {
       "path": "src/scan.test.ts",
       "sha256": "e27e5d12fc0e1e8436ef8c008bb651e49a7fdb0fe6de267a10ad5af25c247179"
+    },
+    {
+      "path": "src/sign-key.test.ts",
+      "sha256": "2a722d38ebbd254d89a85d4127f75712ab6ac7302fed3e7e3c18fa0dec01264c"
     },
     {
       "path": "src/suggest.test.ts",
