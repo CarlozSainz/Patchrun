@@ -184,3 +184,17 @@ describe("lab bypass", () => {
     expect(findings.some((f) => f.class === "lab-bypass")).toBe(true);
   });
 });
+
+describe("commit binding & verdict integrity", () => {
+  it("binds verdicts to commit SHA, base SHA, and timestamp", () => {
+    const verdict = buildVerdict({
+      findings: [],
+      scope: scopeFrom([commit({})]),
+      binding: { commitSha: "abc1234", baseSha: "origin/main" },
+    });
+    expect(verdict.binding?.commitSha).toBe("abc1234");
+    expect(verdict.binding?.baseSha).toBe("origin/main");
+    expect(verdict.binding?.timestamp).toBeDefined();
+  });
+});
+
