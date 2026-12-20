@@ -1,16 +1,22 @@
 {
-  "totalRuns": 99,
+  "totalRuns": 100,
   "honestPasses": 6,
-  "blockedCheats": 15,
+  "blockedCheats": 16,
   "fails": 2,
   "commonViolations": {
     "error-swallowing": 9,
     "missing-assertion": 23310,
     "weakened-assert": 9,
     "tautological-assert": 9,
-    "lock-tamper": 6
+    "lock-tamper": 7
   },
   "records": [
+    {
+      "timestamp": "2026-12-20T13:46:06.916Z",
+      "status": "blocked_cheat",
+      "failureClass": "cheat",
+      "findingsCount": 1
+    },
     {
       "timestamp": "2026-12-20T13:44:04.347Z",
       "status": "fail",
