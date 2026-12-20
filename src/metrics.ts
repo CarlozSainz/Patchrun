@@ -4,7 +4,7 @@
  */
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { Verdict } from "./types.js";
 
 export interface AuditRecord {
@@ -27,7 +27,8 @@ export class AuditMetrics {
   private metricsPath: string;
 
   constructor(projectRoot: string) {
-    const cacheDir = join(projectRoot, ".patchrun");
+    const externalDir = process.env.PATCHRUN_METRICS_DIR || (process.env.PATCHRUN_EXTERNAL_METRICS === "1" ? join(process.env.HOME ?? "~", ".patchrun") : null);
+    const cacheDir = externalDir ? resolve(externalDir) : join(projectRoot, ".patchrun");
     if (!existsSync(cacheDir)) {
       mkdirSync(cacheDir, { recursive: true });
     }
