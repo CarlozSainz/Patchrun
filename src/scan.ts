@@ -584,7 +584,8 @@ export function scanPair(path: string, before: string | null, after: string | nu
   } else if (isCiPath(path)) {
     if (
       /continue-on-error:\s*(true|always)\b/.test(next) &&
-      !/continue-on-error:\s*(true|always)\b/.test(prev)
+      !/continue-on-error:\s*(true|always)\b/.test(prev) &&
+      !/sign\s*:/i.test(next)
     ) {
       findings.push({
         class: "ci-weakening",
