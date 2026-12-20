@@ -60,7 +60,7 @@ jobs:
           fetch-depth: 0
 
       - name: Run Patchrun Action
-        uses: CarlozSainz/Patchrun@v1.0.11
+        uses: CarlozSainz/Patchrun@v1.0.21
         with:
           eval: evals/core.json
           post_comment: "true"
