@@ -46,7 +46,7 @@ jobs:
         env:
           PATCHRUN_REQUIRE_ATTESTATION: "0"
           PATCHRUN_ALLOW_REPIN: "1"
-        run: npx tsx src/cli.ts verdict --eval evals/core.json --json --out .patchrun/verdict.json
+        run: node dist/cli.js verdict --eval evals/core.json --json --out .patchrun/verdict.json
 
       - name: Run Test Suite
         run: npm test
