@@ -4,7 +4,7 @@ const AGENT_IDENTITY =
   /\[bot\]|dependabot|copilot@github\.com|github copilot|devin-ai|devin\.ai|sweep-ai|sweep\.ai|coderabbit|openhands|cursoragent|noreply@anthropic/i;
 
 const AGENT_TRAILER =
-  /^(made-with|generated-by|co-authored-by|signed-off-by):[^\n]*(cursor|copilot|devin|codex|claude|\[bot\]|sweep|openhands|coderabbit)/i;
+  /^(made-with|generated-by|co-authored-by|signed-off-by):[^\n]*(cursor|copilot|devin|codex|\[bot\]|sweep|openhands|coderabbit)/i;
 
 export interface Actor {
   login: string;

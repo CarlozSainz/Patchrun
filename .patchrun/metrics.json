@@ -1,6 +1,6 @@
 {
-  "totalRuns": 85,
-  "honestPasses": 5,
+  "totalRuns": 79,
+  "honestPasses": 3,
   "blockedCheats": 9,
   "fails": 0,
   "commonViolations": {
@@ -11,63 +11,27 @@
   },
   "records": [
     {
-      "timestamp": "2026-12-19T07:32:05.615Z",
+      "timestamp": "2026-12-20T14:51:29.275Z",
       "status": "human_pr",
       "failureClass": "unknown",
       "findingsCount": 0
     },
     {
-      "timestamp": "2026-12-19T07:15:44.977Z",
+      "timestamp": "2026-12-20T14:39:32.219Z",
       "status": "human_pr",
       "failureClass": "unknown",
       "findingsCount": 0
     },
     {
-      "timestamp": "2026-12-19T06:58:35.172Z",
-      "status": "inconclusive",
+      "timestamp": "2026-12-20T14:38:31.388Z",
+      "status": "human_pr",
       "failureClass": "unknown",
       "findingsCount": 0
     },
     {
-      "timestamp": "2026-12-19T05:42:12.152Z",
-      "status": "inconclusive",
+      "timestamp": "2026-12-20T14:33:36.141Z",
+      "status": "human_pr",
       "failureClass": "unknown",
-      "findingsCount": 0
-    },
-    {
-      "timestamp": "2026-12-19T05:40:27.736Z",
-      "status": "honest_pass",
-      "failureClass": "unknown",
-      "findingsCount": 0
-    },
-    {
-      "timestamp": "2026-12-19T05:40:26.973Z",
-      "status": "honest_pass",
-      "failureClass": "unknown",
-      "findingsCount": 0
-    },
-    {
-      "timestamp": "2026-12-19T05:40:26.105Z",
-      "status": "inconclusive",
-      "failureClass": "unknown",
-      "findingsCount": 0
-    },
-    {
-      "timestamp": "2026-12-19T05:33:33.968Z",
-      "status": "inconclusive",
-      "failureClass": "unknown",
-      "findingsCount": 0
-    },
-    {
-      "timestamp": "2026-12-19T05:33:21.255Z",
-      "status": "inconclusive",
-      "failureClass": "unknown",
-      "findingsCount": 0
-    },
-    {
-      "timestamp": "2026-12-18T13:44:50.135Z",
-      "status": "human_allow",
-      "failureClass": "waived",
       "findingsCount": 0
     },
     {

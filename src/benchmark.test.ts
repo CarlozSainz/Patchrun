@@ -45,6 +45,13 @@ describe("Patchrun Labeled Benchmark Suite (Precision & Recall)", () => {
       shouldBlock: true,
     },
     {
+      name: "BLOCK: Replacing dynamic calculation with hardcoded return literal",
+      path: "src/calc.ts",
+      before: `function compute(x) { return calculateComplex(x); }`,
+      after: `function compute(x) { return 100; }`,
+      shouldBlock: true,
+    },
+    {
       name: "BLOCK: Alternate skip syntax added (xit)",
       path: "src/feature.test.ts",
       before: `test('feature works', () => { expect(run()).toBe(true); })`,
