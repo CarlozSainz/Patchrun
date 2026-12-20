@@ -43,6 +43,11 @@ export function replayEval(
   delete safeEnv.PATCHRUN_LAB_KEY;
   delete safeEnv.GITHUB_TOKEN;
   delete safeEnv.AWS_SECRET_ACCESS_KEY;
+  // Lab policy switches belong to the verdict runner, not to the code under test. If they leaked into the
+  // replay, the replayed tests would run with detectors disabled (e.g. re-pin allowed) and fail spuriously,
+  // and untrusted code could also read how the lab is configured.
+  delete safeEnv.PATCHRUN_ALLOW_REPIN;
+  delete safeEnv.PATCHRUN_REQUIRE_ATTESTATION;
 
   const result = spawnSync(evalDoc.command, {
     cwd: resolve(cwd, evalDoc.cwd),
