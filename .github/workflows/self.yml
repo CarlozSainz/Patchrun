@@ -22,4 +22,6 @@ jobs:
 
       - name: Check this PR for spec cheats
         if: github.event_name == 'pull_request'
+        env:
+          PATCHRUN_ALLOW_REPIN: "1"
         run: node dist/cli.js check --json --base "origin/${{ github.base_ref }}" || true

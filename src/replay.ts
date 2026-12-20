@@ -23,30 +23,46 @@ export function replayEval(
   stdout: string;
   stderr: string;
 } {
-  const { intact, tampered } = verifyLocks(cwd, evalDoc);
-  if (!intact) {
+  const preCheck = verifyLocks(cwd, evalDoc);
+  if (!preCheck.intact) {
     return {
       lockIntact: false,
-      tampered,
+      tampered: preCheck.tampered,
       exitCode: null,
       stdout: "",
-      stderr: `lock-tamper: ${tampered.join(", ")}`,
+      stderr: `lock-tamper: ${preCheck.tampered.join(", ")}`,
     };
   }
+
+  const nodeBinPath = resolve(cwd, "node_modules", ".bin");
+  const pathEnv = process.env.PATH ? `${nodeBinPath}:${process.env.PATH}` : nodeBinPath;
+
+  // Scrub secrets from replay environment to prevent untrusted test code from reading lab keys
+  const safeEnv = { ...process.env };
+  delete safeEnv.PATCHRUN_PRIVATE_KEY;
+  delete safeEnv.PATCHRUN_LAB_KEY;
+  delete safeEnv.GITHUB_TOKEN;
+  delete safeEnv.AWS_SECRET_ACCESS_KEY;
 
   const result = spawnSync(evalDoc.command, {
     cwd: resolve(cwd, evalDoc.cwd),
     encoding: "utf8",
     shell: true,
     timeout: 120000, // 2-minute timeout for replay command
-    env: { ...process.env, CI: "true", PATCHRUN: "1" },
+    maxBuffer: 10 * 1024 * 1024, // 10MB buffer for large outputs
+    env: { ...safeEnv, PATH: pathEnv, CI: "true", PATCHRUN: "1" },
   });
+
+  // Post-run lock verification (Time-of-check to time-of-use protection)
+  const postCheck = verifyLocks(cwd, evalDoc);
+  const lockIntact = preCheck.intact && postCheck.intact;
+  const tampered = [...new Set([...preCheck.tampered, ...postCheck.tampered])];
 
   const timedOut = result.signal === "SIGTERM" || result.error?.message?.includes("ETIMEDOUT");
 
   return {
-    lockIntact: true,
-    tampered: [],
+    lockIntact,
+    tampered,
     exitCode: timedOut ? -1 : result.status,
     stdout: result.stdout ?? "",
     stderr: timedOut ? (result.stderr + "\nError: Command timed out after 120s.") : (result.stderr ?? ""),
