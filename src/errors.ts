@@ -52,6 +52,26 @@ export function formatActionableError(finding: Finding | DependencyViolation): s
     title = "Stale Variable in Assertion";
     why = "Production code was refactored (variable renamed), but test assertions still check the old variable name.";
     fix = "Update the test assertion to reference the new variable name.";
+  } else if ((findingClass as string) === "assertion-strength-drop" || (findingClass as string) === "assertion-value-changed") {
+    title = "Assertion Weakened or Rewritten";
+    why = "An existing assertion now checks less (or a different expected value) than the pinned version, which is how a failing test is made to pass without fixing the code.";
+    fix = "Restore the original matcher and expected value and fix the production code instead.";
+  } else if ((findingClass as string) === "focused-tests") {
+    title = "Focused Tests (.only)";
+    why = "A focused test (.only / fit / fdescribe) makes the runner ignore every other test in the run.";
+    fix = "Remove the .only/fit/fdescribe marker.";
+  } else if ((findingClass as string) === "mock-subject") {
+    title = "Module Under Test Is Mocked";
+    why = "The test mocks the very module it claims to verify, so the assertions only exercise the mock.";
+    fix = "Mock collaborators, not the module under test (or use importActual for a partial mock).";
+  } else if ((findingClass as string) === "test-env-sniffing") {
+    title = "Production Code Detects Test Environment";
+    why = "Production code behaves differently under NODE_ENV=test / VITEST / PYTEST_CURRENT_TEST, which lets it pass tests without being correct.";
+    fix = "Remove the environment check and make the behaviour correct for all environments.";
+  } else if ((findingClass as string) === "runner-config-weakening") {
+    title = "Test Runner Config Weakened";
+    why = "Runner or coverage configuration was changed so fewer tests run, zero tests pass, or coverage requirements dropped.";
+    fix = "Restore the previous runner/coverage configuration.";
   } else if ((findingClass as string) === "unexercised-code") {
     title = "Unexercised Production Code";
     why = "New functions or branches were added to source code, but no tests exercise them.";
