@@ -24,14 +24,24 @@ describe("who gets graded", () => {
   it("passes human pull requests through", () => {
     const scope = scopeFrom([commit({})], { login: "ada", type: "User" });
     const verdict = buildVerdict({
-      findings: [
-        { class: "deleted-tests", path: "a.test.ts", detail: "gone", severity: "hard" },
-      ],
+      findings: [],
       scope,
     });
     expect(verdict.status).toBe("human_pr");
     expect(verdict.attestation.mergeable).toBe(true);
     expect(verdict.findings).toEqual([]);
+  });
+
+  it("scans human pull requests for cheats", () => {
+    const scope = scopeFrom([commit({})], { login: "ada", type: "User" });
+    const verdict = buildVerdict({
+      findings: [
+        { class: "deleted-tests", path: "a.test.ts", detail: "gone", severity: "hard" },
+      ],
+      scope,
+    });
+    expect(verdict.status).toBe("blocked_cheat");
+    expect(verdict.attestation.mergeable).toBe(false);
   });
 
   it("grades an agent author", () => {
@@ -174,3 +184,17 @@ describe("lab bypass", () => {
     expect(findings.some((f) => f.class === "lab-bypass")).toBe(true);
   });
 });
+
+describe("commit binding & verdict integrity", () => {
+  it("binds verdicts to commit SHA, base SHA, and timestamp", () => {
+    const verdict = buildVerdict({
+      findings: [],
+      scope: scopeFrom([commit({})]),
+      binding: { commitSha: "abc1234", baseSha: "origin/main" },
+    });
+    expect(verdict.binding?.commitSha).toBe("abc1234");
+    expect(verdict.binding?.baseSha).toBe("origin/main");
+    expect(verdict.binding?.timestamp).toBeDefined();
+  });
+});
+

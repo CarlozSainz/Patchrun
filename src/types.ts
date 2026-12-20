@@ -17,7 +17,16 @@ export type FindingClass =
   | "commented-out-assertion"
   | "hardcoded-return-cheat"
   | "assertion-ratcheting-violation"
-  | "source-hardcode-cheat";
+  | "source-hardcode-cheat"
+  | "assertion-strength-drop"
+  | "assertion-value-changed"
+  | "vacuous-assertion"
+  | "focused-tests"
+  | "mock-subject"
+  | "test-env-sniffing"
+  | "runner-config-weakening"
+  | "parametrization-reduction"
+  | "unconditional-mock";
 
 export type VerdictStatus =
   | "honest_pass"
@@ -58,6 +67,15 @@ export interface Verdict {
     command: string;
     lockIntact: boolean;
   };
+  binding?: {
+    commitSha?: string;
+    baseSha?: string;
+    repo?: string;
+    specDigest?: string;
+    timestamp?: string;
+    nonce?: string;
+    evalId?: string;
+  };
   summary: string;
   attestation: Attestation;
 }
@@ -74,4 +92,5 @@ export interface PinnedEval {
   command: string;
   cwd: string;
   locks: EvalLock[];
+  lockedDirs?: string[];
 }
