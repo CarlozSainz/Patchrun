@@ -24,7 +24,9 @@ export type FindingClass =
   | "focused-tests"
   | "mock-subject"
   | "test-env-sniffing"
-  | "runner-config-weakening";
+  | "runner-config-weakening"
+  | "parametrization-reduction"
+  | "unconditional-mock";
 
 export type VerdictStatus =
   | "honest_pass"
@@ -72,6 +74,7 @@ export interface Verdict {
     specDigest?: string;
     timestamp?: string;
     nonce?: string;
+    evalId?: string;
   };
   summary: string;
   attestation: Attestation;
