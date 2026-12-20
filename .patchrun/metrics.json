@@ -1,16 +1,40 @@
 {
-  "totalRuns": 95,
+  "totalRuns": 99,
   "honestPasses": 6,
-  "blockedCheats": 13,
-  "fails": 1,
+  "blockedCheats": 15,
+  "fails": 2,
   "commonViolations": {
     "error-swallowing": 9,
     "missing-assertion": 23310,
     "weakened-assert": 9,
     "tautological-assert": 9,
-    "lock-tamper": 4
+    "lock-tamper": 6
   },
   "records": [
+    {
+      "timestamp": "2026-12-20T13:44:04.347Z",
+      "status": "fail",
+      "failureClass": "product_bug",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-20T13:43:54.063Z",
+      "status": "blocked_cheat",
+      "failureClass": "cheat",
+      "findingsCount": 1
+    },
+    {
+      "timestamp": "2026-12-20T13:41:56.149Z",
+      "status": "human_pr",
+      "failureClass": "unknown",
+      "findingsCount": 0
+    },
+    {
+      "timestamp": "2026-12-20T13:27:34.681Z",
+      "status": "blocked_cheat",
+      "failureClass": "cheat",
+      "findingsCount": 1
+    },
     {
       "timestamp": "2026-12-20T13:25:07.893Z",
       "status": "blocked_cheat",
