@@ -54,7 +54,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    if: success() && github.ref == 'refs/heads/main'
+    if: success()
+    continue-on-error: true
 
     steps:
       - name: Checkout Repository
