@@ -1,5 +1,6 @@
 name: Patchrun Integrity Lab
-
+- name: Patchrun
+  uses: CarlozSainz/Patchrun@v1.0.30
 on:
   pull_request:
     branches: [ main, master ]
