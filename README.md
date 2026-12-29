@@ -21,8 +21,14 @@ Coding agents (Claude Code, Cursor, Devin, Copilot) are paid to go green. The ch
 
 ---
 
-## Quickstart
+## Installation & Quickstart
 
+Install and run directly from npm:
+```bash
+npx patchrun-cli check
+```
+
+Or build locally:
 ```bash
 npm install
 npm test
