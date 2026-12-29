@@ -1,5 +1,8 @@
 # Patchrun
 
+[![npm version](https://img.shields.io/npm/v/patchrun-cli.svg)](https://www.npmjs.com/package/patchrun-cli)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 ### **The Autonomous Agent Bodyguard**
 > *"Let your AI coding agent write code at 10x speed, but use Patchrun to make sure it doesn't cheat on your test suite while you sleep."*
 
