@@ -124,6 +124,14 @@ Patchrun-Allow: src/auth.test.ts removed old unit assertions in favor of integra
 
 ---
 
+## Contact & Support
+
+If you have questions, feedback, or want to connect:
+- **GitHub**: [CarlozSainz](https://github.com/CarlozSainz)
+- **Issues**: [GitHub Issues](https://github.com/CarlozSainz/Patchrun/issues)
+
+---
+
 ## License
 
 MIT
