@@ -18,12 +18,17 @@ export interface Scope {
   forgedAllow: boolean;
 }
 
-const TRUSTED_HUMANS = (process.env.PATCHRUN_TRUSTED_HUMANS || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
-
 export function isTrustedHuman(commit: CommitMeta): boolean {
-  if (TRUSTED_HUMANS.length === 0) return false;
+  const trustedHumans = (process.env.PATCHRUN_TRUSTED_HUMANS || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  if (trustedHumans.length === 0) return false;
   const id = `${commit.authorName} <${commit.authorEmail}>`.toLowerCase();
-  return TRUSTED_HUMANS.some(t => id.includes(t));
+  return trustedHumans.some(t => id.includes(t));
+}
+
+export function isActorTrusted(actor?: Actor): boolean {
+  const trustedHumans = (process.env.PATCHRUN_TRUSTED_HUMANS || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  if (trustedHumans.length === 0 || !actor) return false;
+  return trustedHumans.some(t => actor.login.toLowerCase().includes(t));
 }
 
 export function isAgentIdentity(record: string): boolean {
@@ -53,7 +58,12 @@ export function scopeFrom(commits: CommitMeta[], actor?: Actor): Scope {
     ? actor.type === "Bot" || isAgentIdentity(actor.login)
     : false;
 
-  const agent = actorAgent || commits.some(commitIsAgent);
+  const trustedCommits = commits.length === 0 || commits.every(isTrustedHuman);
+  const trustedActor = !actor || isActorTrusted(actor);
+  const trustedHumans = (process.env.PATCHRUN_TRUSTED_HUMANS || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  const isTrusted = trustedHumans.length > 0 && trustedCommits && trustedActor;
+
+  const agent = actorAgent || commits.some(commitIsAgent) || !isTrusted;
   const forgedAllow = commits.some((c) => hasAllow(c.body) && commitIsAgent(c));
   const humanAllow = commits.some((c) => hasAllow(c.body) && !commitIsAgent(c));
 

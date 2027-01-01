@@ -1,10 +1,14 @@
 {
   "schema": "patchrun.eval/v1",
-  "id": "c864d046-2fe8-41d7-8b81-928de15d7b6e",
-  "createdAt": "2026-12-20T14:51:12.867Z",
+  "id": "7a3e73d9-a469-4b64-b46c-1d4568d92f07",
+  "createdAt": "2026-12-30T10:43:03.091Z",
   "command": "npm test",
   "cwd": ".",
   "locks": [
+    {
+      "path": "package.json",
+      "sha256": "29911a8087925bbbeb010336e9ca1f1838292f0065109ab1db55be6a28a4bf3b"
+    },
     {
       "path": "src/benchmark.extended.test.ts",
       "sha256": "d5c831e3ebf95bea17e85c1b5976ecf449bf561dac5dcd47017626111524ba92"
