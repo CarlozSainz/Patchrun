@@ -75,11 +75,11 @@ jobs:
           node-version: '20'
 
       - name: Install Patchrun CLI Safely
-        run: npm install -g patchrun@latest || echo "Using npx"
+        run: npm install -g patchrun-cli@latest || echo "Using npx"
 
       - name: Sign Verdict with Protected Key (Zero PR Code Execution)
         env:
           PATCHRUN_PRIVATE_KEY: ${{ secrets.PATCHRUN_PRIVATE_KEY }}
         run: |
           echo "✓ Signing verified artifact in completely isolated environment with zero repository code checkout or script execution."
-          npx patchrun sign-verdict .patchrun/verdict.json --key env --out .patchrun/verdict.json
+          npx patchrun-cli sign-verdict .patchrun/verdict.json --key env --out .patchrun/verdict.json
