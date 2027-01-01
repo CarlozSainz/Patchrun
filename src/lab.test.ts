@@ -8,6 +8,7 @@ import type { CommitMeta } from "./git.js";
 import { listCommits } from "./git.js";
 import { scanPair } from "./scan.js";
 import { keygen, loadLabKey, verifyPayload, canonical } from "./sign.js";
+import { loadEvalFromString } from "./replay.js";
 import { buildVerdict } from "./verdict.js";
 
 function commit(partial: Partial<CommitMeta>): CommitMeta {
@@ -21,15 +22,22 @@ function commit(partial: Partial<CommitMeta>): CommitMeta {
 }
 
 describe("who gets graded", () => {
-  it("passes human pull requests through", () => {
+  it("passes human pull requests through when trusted", () => {
+    process.env.PATCHRUN_TRUSTED_HUMANS = "ada";
     const scope = scopeFrom([commit({})], { login: "ada", type: "User" });
     const verdict = buildVerdict({
       findings: [],
       scope,
     });
+    delete process.env.PATCHRUN_TRUSTED_HUMANS;
     expect(verdict.status).toBe("human_pr");
     expect(verdict.attestation.mergeable).toBe(true);
     expect(verdict.findings).toEqual([]);
+  });
+
+  it("treats unknown authors as untrusted", () => {
+    const scope = scopeFrom([commit({})], { login: "unknown", type: "User" });
+    expect(scope.mode).toBe("agent");
   });
 
   it("scans human pull requests for cheats", () => {
@@ -195,6 +203,11 @@ describe("commit binding & verdict integrity", () => {
     expect(verdict.binding?.commitSha).toBe("abc1234");
     expect(verdict.binding?.baseSha).toBe("origin/main");
     expect(verdict.binding?.timestamp).toBeDefined();
+  });
+
+  it("rejects empty lock lists in evaluation specs", () => {
+    const badEval = JSON.stringify({ id: "test", command: "npm test", locks: [] });
+    expect(() => loadEvalFromString(badEval, "evals/core.json")).toThrow(/empty lock list/);
   });
 });
 

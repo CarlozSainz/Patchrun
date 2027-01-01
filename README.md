@@ -42,7 +42,7 @@ Requires **Node 20+**.
 
 ---
 
-## GitHub Actions Integration (v1.0.11)
+## GitHub Actions Integration (v1.0.30)
 
 Add Patchrun to your repository via `.github/workflows/patchrun.yml`:
 
@@ -69,7 +69,7 @@ jobs:
           fetch-depth: 0
 
       - name: Run Patchrun Action
-        uses: CarlozSainz/Patchrun@v1.0.21
+        uses: CarlozSainz/Patchrun@v1.0.30
         with:
           eval: evals/core.json
           post_comment: "true"

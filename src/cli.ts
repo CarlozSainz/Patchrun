@@ -4,7 +4,7 @@ import { dirname, resolve } from "node:path";
 import { scopeFrom, type Actor } from "./authors.js";
 import { changedFiles, fileAt, gitHead, listCommits, resolveBase, workingFile } from "./git.js";
 import { pinEval } from "./pin.js";
-import { loadEval, replayEval } from "./replay.js";
+import { loadEval, loadEvalFromString, replayEval } from "./replay.js";
 import { scanChanges } from "./scan.js";
 import { defaultKeyPath, keygen, loadLabKey, verifyPayload, canonical, signPayload } from "./sign.js";
 import { buildVerdict } from "./verdict.js";
@@ -230,10 +230,11 @@ function main(): void {
   if (cmd === "replay") {
     const evalPath = argv[1] && !argv[1].startsWith("-") ? argv[1] : arg("--eval", argv);
     if (!evalPath) usage();
-    const evalDoc = loadEval(resolve(cwd, evalPath));
+    const base = resolveBase(cwd, arg("--base", argv));
+    const evalContent = fileAt(cwd, base, evalPath) ?? readFileSync(resolve(cwd, evalPath), "utf8");
+    const evalDoc = loadEvalFromString(evalContent, evalPath);
     const result = replayEval(cwd, evalDoc);
     const key = loadLabKey(cwd, arg("--key", argv));
-    const base = resolveBase(cwd, arg("--base", argv));
     const scope = collectScope(cwd, base);
     const findings = collectFindings(cwd, base);
     const verdict = buildVerdict({
@@ -274,7 +275,8 @@ function main(): void {
         }
       | undefined;
     if (evalPath) {
-      const evalDoc = loadEval(resolve(cwd, evalPath));
+      const evalContent = fileAt(cwd, base, evalPath) ?? readFileSync(resolve(cwd, evalPath), "utf8");
+      const evalDoc = loadEvalFromString(evalContent, evalPath);
       const result = replayEval(cwd, evalDoc);
       replay = {
         evalId: evalDoc.id,

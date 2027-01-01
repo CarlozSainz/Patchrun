@@ -4,13 +4,17 @@ import { resolve } from "node:path";
 import type { PinnedEval } from "./types.js";
 import { verifyLocks } from "./pin.js";
 
-export function loadEval(path: string): PinnedEval {
-  const content = readFileSync(path, "utf8");
+export function loadEvalFromString(content: string, path: string): PinnedEval {
   const doc = JSON.parse(content) as PinnedEval;
-  if (!doc.id || !doc.command || !Array.isArray(doc.locks)) {
-    throw new Error(`Invalid pinned eval schema in ${path}: missing required fields (id, command, locks).`);
+  if (!doc.id || !doc.command || !Array.isArray(doc.locks) || doc.locks.length === 0) {
+    throw new Error(`Invalid pinned eval schema in ${path}: missing required fields (id, command, locks) or empty lock list.`);
   }
   return doc;
+}
+
+export function loadEval(path: string): PinnedEval {
+  const content = readFileSync(path, "utf8");
+  return loadEvalFromString(content, path);
 }
 
 export function replayEval(
