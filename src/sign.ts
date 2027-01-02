@@ -49,19 +49,36 @@ export function keygen(outPath: string, cwd: string): LabKey {
 
 export function loadLabKey(cwd: string, explicit?: string): LabKey | null {
   const envKey = process.env.PATCHRUN_PRIVATE_KEY || process.env.PATCHRUN_LAB_KEY;
-  if (envKey && envKey.includes("BEGIN PRIVATE KEY")) {
+
+  const wantsEnv =
+    explicit === "env" ||
+    explicit === "env:PATCHRUN_PRIVATE_KEY" ||
+    (!explicit && Boolean(envKey));
+  if (wantsEnv) {
+    if (!envKey) return null;
+
+    let privatePem = envKey;
     try {
-      const priv = createPrivateKey(envKey);
+      const parsed = JSON.parse(envKey) as { privateKey?: unknown };
+      if (typeof parsed.privateKey === "string") privatePem = parsed.privateKey;
+    } catch {
+      // A raw PEM private key is also supported.
+    }
+
+    try {
+      const priv = createPrivateKey(privatePem);
       const pub = createPublicKey(priv);
       const publicPem = pub.export({ type: "spki", format: "pem" }).toString();
       return {
         path: "env:PATCHRUN_PRIVATE_KEY",
         signerId: signerIdOf(publicPem),
         publicKey: publicPem,
-        privateKey: envKey,
+        privateKey: privatePem,
       };
-    } catch (e) {
-      // fallback
+    } catch {
+      throw new Error(
+        "PATCHRUN_PRIVATE_KEY is malformed; expected a PEM private key or JSON lab key",
+      );
     }
   }
 

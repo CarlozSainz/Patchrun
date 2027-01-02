@@ -255,7 +255,13 @@ function main(): void {
 
   if (cmd === "sign-verdict") {
     const verdictPath = argv[1] && !argv[1].startsWith("-") ? argv[1] : arg("--verdict", argv);
-    const key = loadLabKey(cwd, arg("--key", argv));
+    let key: ReturnType<typeof loadLabKey>;
+    try {
+      key = loadLabKey(cwd, arg("--key", argv));
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exit(2);
+    }
     if (!verdictPath || !key) {
       console.error("sign-verdict requires <verdict.json> and --key <file|env>");
       process.exit(2);
